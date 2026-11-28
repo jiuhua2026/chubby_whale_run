@@ -492,7 +492,11 @@ func take_hit(kind: String) -> void:
 		_invuln = GameConfig.hit_invuln
 		_hit_serial += 1
 		if dash_fx != null:
-			dash_fx.spawn_shield_break(global_position + Vector2(8.0, -48.0))
+			var sliding_now := is_sliding()
+			var sh_center := Vector2(-6.0, -32.0) if sliding_now else Vector2(-4.0, -56.0)
+			var sh_r := 54.0 if sliding_now else 70.0
+			var sh_sx := 1.22 if sliding_now else 1.0
+			dash_fx.spawn_shield_break(global_position + sh_center, sh_r, sh_sx)
 		AudioManager.play_sfx("near_miss", 2.0, 0.85)
 		bubble_shield_broken.emit()
 		queue_redraw()

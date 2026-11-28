@@ -151,16 +151,135 @@ func spawn_hit(world_pos: Vector2) -> void:
 	fx.set_flipped_h(true)
 
 
+## 水泡护盾原生破裂特效：膨胀消散水膜环 + 7 段断裂弯曲水弧 + 圆润高光小水泡 + 水花飞沫
+class _ShieldBurstFx extends Node2D:
+	const DUR := 0.36
+	var _t := 0.0
+	var _base_r := 70.0
+	var _sx := 1.0
+	var _arcs: Array[Dictionary] = []
+	var _bubbles: Array[Dictionary] = []
+	var _drops: Array[Dictionary] = []
+
+	func init_burst(p_r: float, p_sx: float) -> void:
+		_base_r = p_r
+		_sx = p_sx
+		z_index = 4
+		# 7 段水膜断弧（覆盖整圆 360°，碎裂瞬间向外飞展、变细、留出自然缺口）
+		var arc_count := 7
+		var step := TAU / float(arc_count)
+		for i in arc_count:
+			var a_mid := float(i) * step + randf_range(-0.14, 0.14)
+			var span := step * randf_range(0.56, 0.78)
+			_arcs.append({
+				"a": a_mid,
+				"span": span,
+				"vr": randf_range(125.0, 210.0),
+				"rot_v": randf_range(-1.3, 1.3),
+				"w": randf_range(2.8, 4.2),
+			})
+		# 18 颗带高光点的圆润小水泡沿圆周破散并受浮力轻飘
+		for i in 18:
+			var ang := (TAU * float(i) / 18.0) + randf_range(-0.16, 0.16)
+			var dir := Vector2(cos(ang) * _sx, sin(ang)).normalized()
+			var start_p := Vector2(cos(ang) * _base_r * _sx, sin(ang) * _base_r) * randf_range(0.86, 1.04)
+			var spd := randf_range(140.0, 290.0)
+			if cos(ang) > 0.15:
+				spd *= 1.25 # 前撞侧水泡甩得更欢快
+			_bubbles.append({
+				"pos": start_p,
+				"vel": dir * spd + Vector2(45.0, -35.0),
+				"r": randf_range(3.6, 8.8),
+				"life": randf_range(0.24, DUR),
+			})
+		# 16 根水花液滴短线向外崩射（尤其是撞击前缘方向）
+		for i in 16:
+			var ang := randf_range(-PI * 0.85, PI * 0.65)
+			var dir := Vector2(cos(ang) * _sx, sin(ang)).normalized()
+			var start_p := Vector2(cos(ang) * _base_r * _sx, sin(ang) * _base_r) * randf_range(0.92, 1.08)
+			_drops.append({
+				"pos": start_p,
+				"vel": dir * randf_range(210.0, 420.0) + Vector2(60.0, -25.0),
+				"len": randf_range(7.0, 15.0),
+				"life": randf_range(0.16, 0.27),
+			})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= DUR:
+			queue_free()
+			return
+		var damp := maxf(0.0, 1.0 - 4.2 * delta)
+		for b in _bubbles:
+			b["vel"] = (b["vel"] as Vector2) * damp + Vector2(0.0, -135.0 * delta)
+			b["pos"] = (b["pos"] as Vector2) + (b["vel"] as Vector2) * delta
+		var d_damp := maxf(0.0, 1.0 - 5.2 * delta)
+		for d in _drops:
+			d["vel"] = (d["vel"] as Vector2) * d_damp + Vector2(0.0, 140.0 * delta)
+			d["pos"] = (d["pos"] as Vector2) + (d["vel"] as Vector2) * delta
+		queue_redraw()
+
+	func _draw() -> void:
+		# 1. 前 0.13s 骤膨亮闪外环（0.00 -> 0.13s：r 从 1.0x 胀到 1.44x 后消失，中心完全留空不挡脸）
+		if _t < 0.13:
+			var rp := _t / 0.13
+			var ease_rp := 1.0 - (1.0 - rp) * (1.0 - rp)
+			var rr := _base_r * (1.0 + 0.44 * ease_rp)
+			var ra := (1.0 - rp) * 0.78
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(_sx, 1.0))
+			draw_arc(Vector2.ZERO, rr + 2.5, 0.0, TAU, 44, Color(0.45, 0.90, 1.0, ra * 0.35), 5.0)
+			draw_arc(Vector2.ZERO, rr, 0.0, TAU, 44, Color(0.92, 0.99, 1.0, ra), 3.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 2. 7 段断裂水膜弯弧向外扩散收细
+		if _t < 0.26:
+			var ap := _t / 0.26
+			var aa := (1.0 - ap) * (1.0 - ap)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(_sx, 1.0))
+			for arc in _arcs:
+				var rad: float = _base_r + float(arc["vr"]) * _t * (1.0 - 0.32 * ap)
+				var mid: float = float(arc["a"]) + float(arc["rot_v"]) * _t
+				var half: float = float(arc["span"]) * 0.5 * (1.0 - 0.52 * ap)
+				var w: float = maxf(1.2, float(arc["w"]) * (1.0 - 0.55 * ap))
+				draw_arc(Vector2.ZERO, rad, mid - half, mid + half, 12, Color(0.55, 0.94, 1.0, 0.42 * aa), w + 2.6)
+				draw_arc(Vector2.ZERO, rad, mid - half, mid + half, 12, Color(0.90, 0.99, 1.0, 0.92 * aa), w)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 3. 18 颗晶莹圆润小水泡（淡青透明填充 + 亮青白轮廓 + 左上白色高光点）
+		for b in _bubbles:
+			var life: float = float(b["life"])
+			if _t >= life:
+				continue
+			var bp := _t / life
+			var ba := (1.0 - bp * bp)
+			var pos: Vector2 = b["pos"]
+			var br: float = float(b["r"]) * (0.95 + 0.22 * sin(bp * PI))
+			draw_circle(pos, br, Color(0.42, 0.88, 1.0, 0.22 * ba))
+			draw_arc(pos, br, 0.0, TAU, 16, Color(0.84, 0.98, 1.0, 0.90 * ba), 1.6)
+			if br >= 4.2:
+				draw_circle(pos + Vector2(-br * 0.34, -br * 0.34), maxf(1.1, br * 0.24), Color(1.0, 1.0, 1.0, 0.92 * ba))
+
+		# 4. 16 道飞溅水花液滴线
+		for d in _drops:
+			var dlife: float = float(d["life"])
+			if _t >= dlife:
+				continue
+			var dp := _t / dlife
+			var da := (1.0 - dp) * (1.0 - dp)
+			var pos: Vector2 = d["pos"]
+			var vel: Vector2 = d["vel"]
+			var dir := vel.normalized() if vel.length_squared() > 1.0 else Vector2.RIGHT
+			var seg := dir * float(d["len"]) * (1.0 - 0.45 * dp)
+			draw_line(pos - seg * 0.5, pos + seg * 0.5, Color(0.76, 0.97, 1.0, 0.88 * da), 2.4)
+			draw_circle(pos + seg * 0.5, 1.8, Color(1.0, 1.0, 1.0, 0.92 * da))
+
+
 ## 水泡护盾抵挡 1 次碰障减速时碎裂特效
-func spawn_shield_break(world_pos: Vector2) -> void:
-	var fx := PixelFxPlayer.new()
-	fx.z_index = 3
-	fx.scale = Vector2(1.5, 1.5)
-	fx.modulate = Color(0.92, 0.98, 1.0, 0.95)
-	fx.position = world_pos
-	add_child(fx)
-	if not fx.play("action/bubble_shield_break", true, 1.35, 0.0, true):
-		fx.queue_free()
+func spawn_shield_break(world_pos: Vector2, radius: float = 70.0, sx: float = 1.0) -> void:
+	var burst := _ShieldBurstFx.new()
+	burst.position = world_pos
+	burst.init_burst(radius, sx)
+	add_child(burst)
 
 
 ## 冲刺对黑鲸娘造成水压冲击波命中特效
