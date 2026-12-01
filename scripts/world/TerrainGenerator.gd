@@ -42,9 +42,9 @@ const LIBRARY_MIX := 0.12
 var _script_queue: Array[String] = []
 ## 二阶段召弹试炼期：清空前方离屏旧块并改铺平坦无障碍直道，避免地面障碍+飞弹冲突
 var barrage_safe_mode := false
-## 跨块植物刷新调度：约 1500m 采满 9 格、三种基础植物纯等概率随机（防连续同种）
-var _next_plant_col := 75
-var _last_plant_col := -100
+## 跨块植物刷新调度：每 500~600m 刷新一株、三种基础植物纯等概率随机（防连续同种）
+var _next_plant_col := 400
+var _last_plant_col := -600
 var _last_plant_id := ""
 var _pending_plant_id := ""
 ## 统计：每个模式被拒的原因，调参时非常有用
@@ -219,8 +219,8 @@ func reset() -> void:
 	_last_name = ""
 	_script_queue.clear()
 	barrage_safe_mode = false
-	_next_plant_col = 75
-	_last_plant_col = -100
+	_next_plant_col = _rng.randi_range(350, 450)
+	_last_plant_col = -600
 	_last_plant_id = ""
 	_pending_plant_id = ""
 	_section = SECTION_SOLID
@@ -575,7 +575,7 @@ func _plan_chunk_plants(chunk_start: int, h: PackedInt32Array, b: PackedInt32Arr
 				break
 		if chosen < 0:
 			var gap_since_last := (chunk_start + start_local) - _last_plant_col
-			if gap_since_last >= 125 or _last_plant_col < 0:
+			if gap_since_last >= 500 or _last_plant_col < 0:
 				for c in range(start_local, h.size() - 1):
 					if h[c] <= 0 and b[c] != TerrainPatterns.LOW:
 						chosen = c
@@ -587,7 +587,7 @@ func _plan_chunk_plants(chunk_start: int, h: PackedInt32Array, b: PackedInt32Arr
 		out.append({"col": chosen, "id": pid})
 		_last_plant_col = chunk_start + chosen
 		_last_plant_id = pid
-		_next_plant_col = _last_plant_col + _rng.randi_range(125, 165)
+		_next_plant_col = _last_plant_col + _rng.randi_range(500, 600)
 	return out
 
 

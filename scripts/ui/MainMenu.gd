@@ -189,6 +189,8 @@ func _ready() -> void:
 		_achievements.open.call_deferred(init_art)
 	elif OS.get_cmdline_user_args().has("--settings"):
 		_settings.open.call_deferred()
+	elif OS.get_cmdline_user_args().has("--mode-picker"):
+		_open_mode_picker.call_deferred()
 
 	GameState.menu_opened.connect(_refresh)
 	GameState.ready_started.connect(_on_ready_started)
@@ -324,20 +326,12 @@ func _build_mode_picker() -> void:
 	_mode_picker.add_child(dim)
 
 	var card := PanelContainer.new()
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	card.custom_minimum_size = Vector2(480, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.082, 0.145, 0.96)
-	sb.border_color = Color(0.36, 0.68, 0.88, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", sb)
+	card.custom_minimum_size = Vector2(536, 0)
+	card.add_theme_stylebox_override("panel", DeepSeaTheme.panel_slate_box(26.0, 22.0, 18.0))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_mode_picker.add_child(card)
 
@@ -345,24 +339,66 @@ func _build_mode_picker() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	card.add_child(vb)
 
-	var ttl := _mk_label("选择出航模式", 22, Color(0.84, 0.95, 1.0), 4)
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(ttl)
+	var hdr := Control.new()
+	hdr.custom_minimum_size = Vector2(0, 32)
+	vb.add_child(hdr)
 
-	_mode_buff_lbl = _mk_label("", 13, Color(1.0, 0.88, 0.44), 2)
+	var ttl := DeepSeaTheme.make_label("选择出航海域", 24, Color(1.0, 0.90, 0.56), 4)
+	ttl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hdr.add_child(ttl)
+
+	var btn_close := Button.new()
+	btn_close.text = "×"
+	btn_close.custom_minimum_size = Vector2(28, 28)
+	btn_close.anchor_left = 1.0
+	btn_close.anchor_right = 1.0
+	btn_close.offset_left = -28
+	btn_close.offset_top = 2
+	btn_close.offset_bottom = 30
+	btn_close.add_theme_font_size_override("font_size", 15)
+	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
+	btn_close.pressed.connect(func(): _mode_picker.visible = false)
+	hdr.add_child(btn_close)
+
+	vb.add_child(DeepSeaTheme.make_divider())
+
+	var buff_slot := PanelContainer.new()
+	buff_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	buff_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 12.0, 6.0))
+	vb.add_child(buff_slot)
+
+	_mode_buff_lbl = DeepSeaTheme.make_label("", 13, Color(1.0, 0.88, 0.44), 2)
 	_mode_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_mode_buff_lbl)
+	buff_slot.add_child(_mode_buff_lbl)
 
 	var mode_items := [
-		{"title": "1  常规模式", "desc": "海洋采植 · 黑鲸娘常态追击", "mode": GameState.Mode.NORMAL},
-		{"title": "2  困难模式", "desc": "黑鲸娘狂暴模式 · 掉落稀有星光藻", "mode": GameState.Mode.HARD},
+		{
+			"title": "常规模式",
+			"desc": "采集海带/紫菜/海藻，黑鲸娘常态追击",
+			"badge": "标准出航",
+			"icon": "res://sprites/fx/bubble.png",
+			"tag_col": Color(0.62, 0.92, 1.0),
+			"mode": GameState.Mode.NORMAL,
+		},
+		{
+			"title": "困难模式",
+			"desc": "黑鲸娘红转黑狂暴弹幕，击破掉落星光藻",
+			"badge": "+20% 得分",
+			"icon": "res://sprites/ui/icon_warn_chase.png",
+			"tag_col": Color(1.0, 0.86, 0.42),
+			"mode": GameState.Mode.HARD,
+		},
 	]
 	_mode_rows.clear()
 	for mi in mode_items.size():
 		var item: Dictionary = mode_items[mi]
 		var row_pc := PanelContainer.new()
+		row_pc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		row_pc.mouse_filter = Control.MOUSE_FILTER_STOP
 		row_pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row_pc.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("normal", 14.0, 10.0))
 		row_pc.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				_launch_mode(mi)
@@ -375,20 +411,55 @@ func _build_mode_picker() -> void:
 		vb.add_child(row_pc)
 		_mode_rows.append(row_pc)
 
+		var rhb := HBoxContainer.new()
+		rhb.add_theme_constant_override("separation", 12)
+		rhb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_pc.add_child(rhb)
+
+		var key_cap := DeepSeaTheme.make_keycap(str(mi + 1), mi == 1, 13)
+		key_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rhb.add_child(key_cap)
+
+		var ic := TextureRect.new()
+		if ResourceLoader.exists(String(item["icon"])):
+			ic.texture = load(String(item["icon"]))
+		ic.custom_minimum_size = Vector2(30, 30)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rhb.add_child(ic)
+
 		var rvb := VBoxContainer.new()
+		rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rvb.add_theme_constant_override("separation", 2)
 		rvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_pc.add_child(rvb)
-		var rttl := _mk_label(String(item["title"]), 19, Color(0.95, 0.98, 1.0), 3)
+		rhb.add_child(rvb)
+
+		var rttl := DeepSeaTheme.make_label(String(item["title"]), 19, Color(0.96, 0.98, 1.0), 3)
 		rttl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.add_child(rttl)
-		var rdsc := _mk_label(String(item["desc"]), 13, Color(0.72, 0.86, 0.95), 2)
+		var rdsc := DeepSeaTheme.make_label(String(item["desc"]), 13, Color(0.74, 0.88, 0.96), 2)
 		rdsc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.add_child(rdsc)
 
-	var esc_tip := _mk_label("↑↓ 选择 · Enter / 1 / 2 确认 · ESC 返回", 12, Color(0.60, 0.76, 0.88), 2)
-	esc_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(esc_tip)
+		var b_pill := PanelContainer.new()
+		b_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_pill.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 8.0, 3.0))
+		rhb.add_child(b_pill)
+		var blbl := DeepSeaTheme.make_label(String(item["badge"]), 12, item["tag_col"], 2)
+		blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_pill.add_child(blbl)
+
+	vb.add_child(DeepSeaTheme.make_keycap_footer([
+		["↑↓", "选海域", false],
+		["1 / 2", "直选", true],
+		["Enter", "出航", false],
+		["ESC", "返回", false],
+	]))
 
 
 func _open_mode_picker() -> void:
@@ -408,16 +479,7 @@ func _open_mode_picker() -> void:
 func _refresh_mode_picker() -> void:
 	for i in _mode_rows.size():
 		var on := i == _mode_sel
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.11, 0.25, 0.40, 0.96) if on else Color(0.06, 0.12, 0.20, 0.88)
-		sb.border_color = Color(0.55, 0.88, 1.0, 0.95) if on else Color(0.28, 0.48, 0.64, 0.65)
-		sb.set_border_width_all(2 if on else 1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 10
-		sb.content_margin_bottom = 10
-		_mode_rows[i].add_theme_stylebox_override("panel", sb)
+		_mode_rows[i].add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("selected" if on else "normal", 14.0, 10.0))
 
 
 func _launch_mode(mi: int) -> void:

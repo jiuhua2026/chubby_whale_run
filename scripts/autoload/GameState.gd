@@ -25,6 +25,7 @@ signal boss_hp_changed(hp: int, max_hp: int, enraged: bool)
 signal boss_enraged_started()
 signal plant_collected(plant_id: String, total: int, cap: int)
 signal plant_dropped(plant_id: String, total: int, cap: int)
+signal plant_pickup_blocked(plant_id: String, reason: String)
 
 enum Mode { NORMAL, PRACTICE, TEST, HARD }
 ## MENU 是启动后的初始状态；READY 保留给"已选模式但还没开跑"的将来扩展
@@ -104,8 +105,9 @@ func reset() -> void:
 	boss_hp = boss_max_hp
 	boss_enraged = false
 	var lv := Progress.cooler_upgrade_lv if Progress != null else 0
-	basic_cap = GameConfig.cooler_basic_base_capacity + lv * 2
-	star_cap = GameConfig.cooler_star_base_capacity
+	var caps := GameConfig.cooler_caps_for_lv(lv)
+	basic_cap = caps.x
+	star_cap = caps.y
 	cooler_cap = basic_cap + star_cap
 	run_plants = {"kelp": 0, "nori": 0, "seaweed": 0, "star_algae": 0}
 	run_obstacles_broken = 0
@@ -133,19 +135,24 @@ func basic_plants_count() -> int:
 
 
 ## 采集 1 株海洋植物入「鲸尾兜」：
-##   · 常规 9 格专装基础三品（海带 / 紫菜 / 海藻），先到先得、绝不互相顶替；
-##   · 第 10 格（star_cap = 1）专门保留给二阶段「星光藻」，同样绝不挤掉任何已有采集物。
+##   · 常规格专装基础三品（海带 / 紫菜 / 海藻，初始 3 格，Lv.2 扩至 5 格），先到先得、绝不互相顶替；
+##   · 星光藻专属格初始 0 格（不可采集），Lv.1 解锁 1 格，Lv.3 扩至 2 格（满级共 5+2=7 格）。
 func add_plant(plant_id: String) -> bool:
 	if not run_plants.has(plant_id):
 		return false
 	if plant_id == "star_algae":
+		if star_cap <= 0:
+			plant_pickup_blocked.emit(plant_id, "star_locked")
+			return false
 		var s_cnt := int(run_plants["star_algae"])
 		if s_cnt >= star_cap:
+			plant_pickup_blocked.emit(plant_id, "star_full")
 			return false
 		run_plants["star_algae"] = s_cnt + 1
 		plant_collected.emit(plant_id, total_plants(), cooler_cap)
 		return true
 	if basic_plants_count() >= basic_cap:
+		plant_pickup_blocked.emit(plant_id, "basic_full")
 		return false
 	run_plants[plant_id] = int(run_plants[plant_id]) + 1
 	plant_collected.emit(plant_id, total_plants(), cooler_cap)

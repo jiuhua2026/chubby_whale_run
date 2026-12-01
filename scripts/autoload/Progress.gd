@@ -97,7 +97,8 @@ func load_progress() -> void:
 		ingredients[pk] = maxi(0, int(cf.get_value("shop", "ing_" + pk, 0)))
 	# 以升级等级而非写死旧总格数持久化，自动修正旧版残留的 12 格存档为 9+1=10 格
 	cooler_upgrade_lv = clampi(int(cf.get_value("shop", "cooler_upgrade_lv", 0)), 0, 3)
-	cooler_capacity = GameConfig.cooler_base_capacity + cooler_upgrade_lv * 2
+	var caps := GameConfig.cooler_caps_for_lv(cooler_upgrade_lv)
+	cooler_capacity = caps.x + caps.y
 	total_boss_enrages = maxi(0, int(cf.get_value("shop", "total_boss_enrages", 0)))
 	shell_coins = maxi(0, int(cf.get_value("shop", "shell_coins", 0)))
 	shop_fryer_lv = clampi(int(cf.get_value("shop", "shop_fryer_lv", 0)), 0, 2)
@@ -387,9 +388,9 @@ func grant_shop_starter_if_needed() -> bool:
 	if shop_starter_claimed:
 		return false
 	shop_starter_claimed = true
-	ingredients["kelp"] = int(ingredients.get("kelp", 0)) + 3
+	ingredients["kelp"] = int(ingredients.get("kelp", 0)) + 2
 	ingredients["nori"] = int(ingredients.get("nori", 0)) + 2
-	ingredients["seaweed"] = int(ingredients.get("seaweed", 0)) + 2
+	ingredients["seaweed"] = int(ingredients.get("seaweed", 0)) + 1
 	save_progress()
 	shop_changed.emit()
 	return true
@@ -475,7 +476,8 @@ func upgrade_shop_track(track_id: String) -> bool:
 			shop_decor_lv += 1
 		"cooler":
 			cooler_upgrade_lv += 1
-			cooler_capacity = GameConfig.cooler_base_capacity + cooler_upgrade_lv * 2
+			var caps := GameConfig.cooler_caps_for_lv(cooler_upgrade_lv)
+			cooler_capacity = caps.x + caps.y
 	save_progress()
 	shop_changed.emit()
 	return true

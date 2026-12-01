@@ -1,8 +1,8 @@
 extends Control
 class_name WardrobePanel
-## 主菜单「3 换装」深海衣橱面板：
-##   左侧：深海聚光灯展示舞台 + 皮肤简介 + 解锁/实机状态 + 换装按钮
-##   右侧：2×3 正面大头贴网格（6 套皮肤，未解锁呈神秘剪影，无实机动作标注「实机动作待开发」）
+## 主菜单「3 换装」深海衣橱面板（深海石板 × 青金微光风格）：
+##   左侧：舷窗石框聚光试衣舞台（含已实装皮肤的迷你奔跑像素小人）+ 精简详情 + 水晶里程碑槽
+##   右侧：2×3 挂牌相框墙（石板凹槽 / 琥珀金选框 / 青玉出战框）
 
 signal closed()
 
@@ -15,11 +15,43 @@ void fragment() {
 }
 """
 
+
+class PixelProgressBar extends Control:
+	var ratio := 0.0:
+		set(v):
+			ratio = clampf(v, 0.0, 1.0)
+			queue_redraw()
+	var completed := false:
+		set(v):
+			completed = v
+			queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 14)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.04, 0.08, 0.98))
+		draw_rect(Rect2(2, 2, w - 4, h - 4), Color(0.06, 0.11, 0.19, 0.96))
+		draw_rect(Rect2(1, 1, w - 2, h - 2), Color(0.24, 0.42, 0.60, 0.85), false, 2.0)
+		var fill_w := floorf((w - 6.0) * ratio)
+		if fill_w > 0.0:
+			var c_hi := Color(0.64, 0.98, 0.78) if completed else Color(0.56, 0.94, 1.0)
+			var c_mid := Color(0.26, 0.78, 0.58) if completed else Color(0.20, 0.66, 0.88)
+			draw_rect(Rect2(3, 3, fill_w, h - 6.0), c_mid)
+			draw_rect(Rect2(3, 3, fill_w, 3.0), c_hi)
+
+
 var _skins: Array[Dictionary] = []
 var _sel := 0
 
 var _summary_lbl: Label
 var _preview_rect: TextureRect
+var _mini_runner: TextureRect
+var _mini_frames := {}
+var _mini_t := 0.0
 var _silhouette_mat: ShaderMaterial
 var _badge_panel: PanelContainer
 var _badge_lbl: Label
@@ -28,19 +60,26 @@ var _lock_lbl: Label
 var _skin_title: Label
 var _skin_desc: Label
 var _cond_lbl: Label
-var _bar_bg: ColorRect
-var _bar_fill: ColorRect
+var _prog_bar: PixelProgressBar
 var _prog_lbl: Label
 var _equip_btn: Button
 
 var _card_panels: Array[PanelContainer] = []
 var _card_avatars: Array[TextureRect] = []
 var _card_names: Array[Label] = []
-var _card_statuses: Array[Label] = []
+var _card_tags: Array[PanelContainer] = []
+var _card_tag_lbls: Array[Label] = []
 var _card_locks: Array[Label] = []
 
 var _bubbles: Array[Dictionary] = []
 var _tex_cache := {}
+
+var _sb_card_norm: StyleBoxTexture
+var _sb_card_sel: StyleBoxTexture
+var _sb_card_eq: StyleBoxTexture
+var _sb_tag_norm: StyleBoxTexture
+var _sb_tag_eq: StyleBoxTexture
+var _sb_tag_sel: StyleBoxTexture
 
 
 func _ready() -> void:
@@ -51,6 +90,13 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit.call_deferred()
 
+	_sb_card_norm = DeepSeaTheme.slot_box("normal", 8.0, 8.0)
+	_sb_card_sel = DeepSeaTheme.slot_box("selected", 8.0, 8.0)
+	_sb_card_eq = DeepSeaTheme.slot_box("equipped", 8.0, 8.0)
+	_sb_tag_norm = DeepSeaTheme.slot_box("normal", 6.0, 2.0)
+	_sb_tag_eq = DeepSeaTheme.slot_box("equipped", 6.0, 2.0)
+	_sb_tag_sel = DeepSeaTheme.slot_box("selected", 6.0, 2.0)
+
 	var sh := Shader.new()
 	sh.code = SILHOUETTE_SHADER
 	_silhouette_mat = ShaderMaterial.new()
@@ -59,29 +105,31 @@ func _ready() -> void:
 	_skins.clear()
 	for art: Dictionary in SkinCatalog.ARTWORKS:
 		_skins.append(art)
+		if bool(art.get("playable", false)):
+			var sdir := String(art.get("sprite_dir", ""))
+			if sdir != "":
+				var f_arr: Array[Texture2D] = []
+				for fi in 6:
+					var fp := "%s/run/run_%02d.png" % [sdir, fi]
+					if ResourceLoader.exists(fp):
+						f_arr.append(load(fp) as Texture2D)
+				if not f_arr.is_empty():
+					_mini_frames[String(art["id"])] = f_arr
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.03, 0.08, 0.66)
+	dim.color = Color(0.01, 0.03, 0.08, 0.68)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
 
 	var panel := PanelContainer.new()
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.custom_minimum_size = Vector2(900, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.030, 0.070, 0.120, 0.96)
-	sb.border_color = Color(0.32, 0.58, 0.74, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", DeepSeaTheme.panel_slate_box(26.0, 22.0, 18.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 
@@ -89,50 +137,79 @@ func _ready() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	panel.add_child(root_vb)
 
-	var title := _mk("深海换装衣橱", 24, Color(0.84, 0.94, 1.0), 4)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_vb.add_child(title)
+	# 顶部栏：居中标题 + 左侧解锁进度石牌 + 右侧关闭按钮
+	var hdr := Control.new()
+	hdr.custom_minimum_size = Vector2(0, 34)
+	root_vb.add_child(hdr)
 
-	_summary_lbl = _mk("", 14, Color(0.68, 0.85, 0.97), 2)
-	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_vb.add_child(_summary_lbl)
+	var title := DeepSeaTheme.make_label("深海换装衣橱", 24, Color(1.0, 0.90, 0.56), 4)
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hdr.add_child(title)
+
+	var pill := PanelContainer.new()
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.anchor_left = 0.0
+	pill.anchor_top = 0.5
+	pill.anchor_bottom = 0.5
+	pill.offset_top = -14
+	pill.offset_bottom = 14
+	pill.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 10.0, 3.0))
+	hdr.add_child(pill)
+
+	_summary_lbl = DeepSeaTheme.make_label("", 13, Color(0.76, 0.92, 1.0), 2)
+	_summary_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pill.add_child(_summary_lbl)
+
+	var btn_close := Button.new()
+	btn_close.text = "×"
+	btn_close.custom_minimum_size = Vector2(30, 28)
+	btn_close.anchor_left = 1.0
+	btn_close.anchor_right = 1.0
+	btn_close.offset_left = -30
+	btn_close.offset_top = 3
+	btn_close.offset_bottom = 31
+	btn_close.add_theme_font_size_override("font_size", 16)
+	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
+	btn_close.pressed.connect(close)
+	hdr.add_child(btn_close)
+
+	root_vb.add_child(DeepSeaTheme.make_divider())
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
 	root_vb.add_child(body)
 
-	# -------------------------------- 左侧：聚光灯立绘舞台 + 详情 + 换装按钮
+	# -------------------------------- 左侧：石板舷窗聚光试衣舞台 + 详情 + 换装钮
 	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(410, 0)
+	left_col.custom_minimum_size = Vector2(404, 0)
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.add_theme_constant_override("separation", 8)
 	body.add_child(left_col)
 
-	var stage := PanelContainer.new()
-	stage.custom_minimum_size = Vector2(410, 260)
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2(404, 258)
 	stage.clip_contents = true
-	var st_sb := StyleBoxFlat.new()
-	st_sb.bg_color = Color(0.055, 0.145, 0.245, 1.0)
-	st_sb.border_color = Color(0.30, 0.58, 0.78, 0.68)
-	st_sb.set_border_width_all(1)
-	st_sb.set_corner_radius_all(10)
-	st_sb.set_content_margin_all(0)
-	stage.add_theme_stylebox_override("panel", st_sb)
 	left_col.add_child(stage)
 
-	var stage_box := Control.new()
-	stage_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	stage_box.clip_contents = true
-	stage_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(stage_box)
+	var stage_bg := Control.new()
+	stage_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage_bg.offset_left = 10
+	stage_bg.offset_top = 10
+	stage_bg.offset_right = -10
+	stage_bg.offset_bottom = -10
+	stage_bg.clip_contents = true
+	stage_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(stage_bg)
 
 	var bg_grad := Gradient.new()
 	bg_grad.colors = PackedColorArray([
-		Color(0.095, 0.275, 0.435, 1.0),
-		Color(0.055, 0.175, 0.300, 1.0),
-		Color(0.032, 0.098, 0.185, 1.0),
+		Color(0.075, 0.220, 0.365, 1.0),
+		Color(0.042, 0.132, 0.238, 1.0),
+		Color(0.024, 0.068, 0.135, 1.0),
 	])
-	bg_grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	bg_grad.offsets = PackedFloat32Array([0.0, 0.56, 1.0])
 	var bg_tex := GradientTexture2D.new()
 	bg_tex.gradient = bg_grad
 	bg_tex.width = 16
@@ -145,20 +222,20 @@ func _ready() -> void:
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(bg_rect)
+	stage_bg.add_child(bg_rect)
 
 	var spot_grad := Gradient.new()
 	spot_grad.colors = PackedColorArray([
-		Color(0.32, 0.72, 0.96, 0.32),
-		Color(0.20, 0.54, 0.80, 0.10),
+		Color(0.36, 0.80, 1.0, 0.30),
+		Color(0.20, 0.56, 0.82, 0.10),
 		Color(0.10, 0.30, 0.50, 0.0),
 	])
-	spot_grad.offsets = PackedFloat32Array([0.0, 0.52, 1.0])
+	spot_grad.offsets = PackedFloat32Array([0.0, 0.50, 1.0])
 	var spot_tex := GradientTexture2D.new()
 	spot_tex.gradient = spot_grad
 	spot_tex.fill = GradientTexture2D.FILL_RADIAL
-	spot_tex.fill_from = Vector2(0.5, 0.42)
-	spot_tex.fill_to = Vector2(0.5, 0.96)
+	spot_tex.fill_from = Vector2(0.5, 0.38)
+	spot_tex.fill_to = Vector2(0.5, 0.94)
 	spot_tex.width = 128
 	spot_tex.height = 128
 	var spot_rect := TextureRect.new()
@@ -167,39 +244,40 @@ func _ready() -> void:
 	spot_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spot_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	spot_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(spot_rect)
+	stage_bg.add_child(spot_rect)
 
+	# 沉船石板台阶台面
 	var floor_rect := ColorRect.new()
 	floor_rect.anchor_left = 0.0
 	floor_rect.anchor_right = 1.0
 	floor_rect.anchor_top = 1.0
 	floor_rect.anchor_bottom = 1.0
-	floor_rect.offset_top = -44
-	floor_rect.color = Color(0.030, 0.092, 0.175, 0.96)
+	floor_rect.offset_top = -38
+	floor_rect.color = Color(0.052, 0.105, 0.185, 0.98)
 	floor_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(floor_rect)
+	stage_bg.add_child(floor_rect)
 
 	var floor_top_face := ColorRect.new()
 	floor_top_face.anchor_left = 0.0
 	floor_top_face.anchor_right = 1.0
 	floor_top_face.anchor_top = 1.0
 	floor_top_face.anchor_bottom = 1.0
-	floor_top_face.offset_top = -44
-	floor_top_face.offset_bottom = -25
-	floor_top_face.color = Color(0.088, 0.245, 0.388, 0.96)
+	floor_top_face.offset_top = -38
+	floor_top_face.offset_bottom = -24
+	floor_top_face.color = Color(0.11, 0.24, 0.38, 0.98)
 	floor_top_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(floor_top_face)
+	stage_bg.add_child(floor_top_face)
 
 	var floor_rim := ColorRect.new()
 	floor_rim.anchor_left = 0.0
 	floor_rim.anchor_right = 1.0
 	floor_rim.anchor_top = 1.0
 	floor_rim.anchor_bottom = 1.0
-	floor_rim.offset_top = -45
-	floor_rim.offset_bottom = -43
-	floor_rim.color = Color(0.38, 0.74, 0.96, 0.58)
+	floor_rim.offset_top = -40
+	floor_rim.offset_bottom = -38
+	floor_rim.color = Color(0.38, 0.82, 0.98, 0.65)
 	floor_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(floor_rim)
+	stage_bg.add_child(floor_rim)
 
 	if ResourceLoader.exists("res://sprites/fx/bubble.png"):
 		var b_tex: Texture2D = load("res://sprites/fx/bubble.png")
@@ -208,121 +286,117 @@ func _ready() -> void:
 			b.texture = b_tex
 			b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var sz := 10.0 + float((bi * 5) % 12)
+			var sz := 9.0 + float((bi * 5) % 10)
 			b.size = Vector2(sz, sz)
-			var bx := 32.0 + float(bi) * 62.0
-			var by := 36.0 + float((bi * 57) % 180)
+			var bx := 28.0 + float(bi) * 60.0
+			var by := 30.0 + float((bi * 57) % 175)
 			b.position = Vector2(bx, by)
-			b.modulate = Color(0.76, 0.94, 1.0, 0.22 + 0.05 * float(bi % 3))
+			b.modulate = Color(0.76, 0.94, 1.0, 0.24 + 0.05 * float(bi % 3))
 			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			stage_box.add_child(b)
+			stage_bg.add_child(b)
 			_bubbles.append({"node": b, "base_x": bx, "y": by, "spd": 16.0 + float(bi % 3) * 6.0, "phase": float(bi) * 1.3})
 
 	_preview_rect = TextureRect.new()
 	_preview_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_preview_rect.offset_top = 6
-	_preview_rect.offset_bottom = -32
+	_preview_rect.offset_top = 4
+	_preview_rect.offset_bottom = -28
 	_preview_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_preview_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_preview_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_box.add_child(_preview_rect)
+	stage_bg.add_child(_preview_rect)
+
+	# 已实装实机跑酷的皮肤在舞台左下显示迷你像素小跑动画
+	_mini_runner = TextureRect.new()
+	_mini_runner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_mini_runner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mini_runner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_mini_runner.position = Vector2(18, 152)
+	_mini_runner.size = Vector2(68, 68)
+	_mini_runner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mini_runner.visible = false
+	stage_bg.add_child(_mini_runner)
 
 	_lock_stamp = PanelContainer.new()
+	_lock_stamp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_lock_stamp.set_anchors_preset(Control.PRESET_CENTER)
 	_lock_stamp.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lock_stamp.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_lock_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lsb := StyleBoxFlat.new()
-	lsb.bg_color = Color(0.025, 0.075, 0.145, 0.88)
-	lsb.border_color = Color(0.36, 0.64, 0.84, 0.78)
-	lsb.set_border_width_all(1)
-	lsb.set_corner_radius_all(8)
-	lsb.content_margin_left = 14
-	lsb.content_margin_right = 14
-	lsb.content_margin_top = 6
-	lsb.content_margin_bottom = 6
-	_lock_stamp.add_theme_stylebox_override("panel", lsb)
-	stage_box.add_child(_lock_stamp)
+	_lock_stamp.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("normal", 14.0, 6.0))
+	stage_bg.add_child(_lock_stamp)
 
-	_lock_lbl = _mk("尚未解锁 · 神秘剪影", 14, Color(0.76, 0.90, 1.0), 2)
+	_lock_lbl = DeepSeaTheme.make_label("尚未解锁 · 神秘剪影", 14, Color(0.80, 0.92, 1.0), 3)
 	_lock_stamp.add_child(_lock_lbl)
 
 	_badge_panel = PanelContainer.new()
+	_badge_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_badge_panel.anchor_left = 1.0
 	_badge_panel.anchor_right = 1.0
 	_badge_panel.anchor_top = 0.0
 	_badge_panel.anchor_bottom = 0.0
 	_badge_panel.offset_right = -10
-	_badge_panel.offset_top = 10
+	_badge_panel.offset_top = 8
 	_badge_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(0.04, 0.12, 0.22, 0.88)
-	bsb.border_color = Color(0.36, 0.66, 0.84, 0.8)
-	bsb.set_border_width_all(1)
-	bsb.set_corner_radius_all(6)
-	bsb.content_margin_left = 10
-	bsb.content_margin_right = 10
-	bsb.content_margin_top = 4
-	bsb.content_margin_bottom = 4
-	_badge_panel.add_theme_stylebox_override("panel", bsb)
-	stage_box.add_child(_badge_panel)
+	_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
+	stage_bg.add_child(_badge_panel)
 
-	_badge_lbl = _mk("", 13, Color(0.86, 0.94, 1.0), 2)
+	_badge_lbl = DeepSeaTheme.make_label("", 12, Color(0.88, 0.96, 1.0), 2)
 	_badge_panel.add_child(_badge_lbl)
 
-	_skin_title = _mk("", 21, Color(1.0, 0.86, 0.50), 3)
+	# 舷窗石框蒙在最上层形成真·内嵌舞台框
+	var stage_rim := Panel.new()
+	stage_rim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_rim.add_theme_stylebox_override("panel", DeepSeaTheme.stage_frame_box())
+	stage.add_child(stage_rim)
+
+	_skin_title = DeepSeaTheme.make_label("", 22, Color(1.0, 0.88, 0.52), 4)
 	left_col.add_child(_skin_title)
 
-	_skin_desc = _mk("", 14, Color(0.76, 0.86, 0.94), 2)
+	_skin_desc = DeepSeaTheme.make_label("", 14, Color(0.78, 0.88, 0.96), 2)
 	_skin_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skin_desc.custom_minimum_size = Vector2(400, 38)
+	_skin_desc.custom_minimum_size = Vector2(396, 36)
 	left_col.add_child(_skin_desc)
 
-	_cond_lbl = _mk("", 14, Color(0.62, 0.84, 0.98), 2)
-	left_col.add_child(_cond_lbl)
+	var cond_slot := PanelContainer.new()
+	cond_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cond_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 10.0, 6.0))
+	left_col.add_child(cond_slot)
 
-	var prog_hb := HBoxContainer.new()
-	prog_hb.add_theme_constant_override("separation", 10)
-	left_col.add_child(prog_hb)
+	var cond_vb := VBoxContainer.new()
+	cond_vb.add_theme_constant_override("separation", 5)
+	cond_slot.add_child(cond_vb)
 
-	_bar_bg = ColorRect.new()
-	_bar_bg.color = Color(0.02, 0.05, 0.10, 0.95)
-	_bar_bg.custom_minimum_size = Vector2(0, 10)
-	_bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	prog_hb.add_child(_bar_bg)
+	var cond_row := HBoxContainer.new()
+	cond_row.add_theme_constant_override("separation", 8)
+	cond_vb.add_child(cond_row)
 
-	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(0.36, 0.78, 0.96, 0.95)
-	_bar_fill.anchor_left = 0.0
-	_bar_fill.anchor_top = 0.0
-	_bar_fill.anchor_bottom = 1.0
-	_bar_fill.anchor_right = 0.0
-	_bar_bg.add_child(_bar_fill)
+	_cond_lbl = DeepSeaTheme.make_label("", 13, Color(0.70, 0.88, 0.98), 2)
+	_cond_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cond_row.add_child(_cond_lbl)
 
-	_prog_lbl = _mk("", 13, Color(0.76, 0.88, 0.96), 2)
-	_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	prog_hb.add_child(_prog_lbl)
+	_prog_lbl = DeepSeaTheme.make_label("", 13, Color(0.92, 0.96, 1.0), 2)
+	cond_row.add_child(_prog_lbl)
+
+	_prog_bar = PixelProgressBar.new()
+	cond_vb.add_child(_prog_bar)
 
 	_equip_btn = Button.new()
-	_equip_btn.custom_minimum_size = Vector2(240, 36)
+	_equip_btn.custom_minimum_size = Vector2(236, 40)
 	_equip_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_equip_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_equip_btn.focus_mode = Control.FOCUS_NONE
-	_equip_btn.add_theme_font_size_override("font_size", 14)
+	_equip_btn.add_theme_font_size_override("font_size", 15)
 	_equip_btn.pressed.connect(_on_equip_pressed)
+	DeepSeaTheme.apply_pixel_button(_equip_btn, "amber", 14.0, 6.0)
 	left_col.add_child(_equip_btn)
 
-	# -------------------------------- 右侧：2×3 皮肤大头贴网格
+	# -------------------------------- 右侧：2×3 挂牌相框网格
 	var right_wrap := VBoxContainer.new()
 	right_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right_wrap.add_theme_constant_override("separation", 10)
 	body.add_child(right_wrap)
-
-	var grid_title := _mk("全部深海造型（成就数量达标解锁）", 15, Color(0.78, 0.90, 1.0), 2)
-	grid_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	right_wrap.add_child(grid_title)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -333,19 +407,11 @@ func _ready() -> void:
 
 	for i in _skins.size():
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(132, 166)
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.custom_minimum_size = Vector2(138, 158)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.05, 0.11, 0.19, 0.90)
-		csb.border_color = Color(0.25, 0.48, 0.66, 0.65)
-		csb.set_border_width_all(2)
-		csb.set_corner_radius_all(10)
-		csb.content_margin_left = 8
-		csb.content_margin_right = 8
-		csb.content_margin_top = 8
-		csb.content_margin_bottom = 8
-		card.add_theme_stylebox_override("panel", csb)
+		card.add_theme_stylebox_override("panel", _sb_card_norm)
 		card.mouse_entered.connect(_on_card_hover.bind(i))
 		card.gui_input.connect(_on_card_input.bind(i))
 		grid.add_child(card)
@@ -353,20 +419,15 @@ func _ready() -> void:
 
 		var cvb := VBoxContainer.new()
 		cvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cvb.add_theme_constant_override("separation", 4)
+		cvb.add_theme_constant_override("separation", 5)
 		card.add_child(cvb)
 
 		var av_box := PanelContainer.new()
-		av_box.custom_minimum_size = Vector2(108, 108)
+		av_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		av_box.custom_minimum_size = Vector2(118, 110)
 		av_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		av_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var av_sb := StyleBoxFlat.new()
-		av_sb.bg_color = Color(0.04, 0.10, 0.18, 0.95)
-		av_sb.border_color = Color(0.22, 0.42, 0.58, 0.50)
-		av_sb.set_border_width_all(1)
-		av_sb.set_corner_radius_all(8)
-		av_sb.set_content_margin_all(2)
-		av_box.add_theme_stylebox_override("panel", av_sb)
+		av_box.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 4.0, 4.0))
 		cvb.add_child(av_box)
 
 		var av_holder := Control.new()
@@ -383,7 +444,7 @@ func _ready() -> void:
 		av_holder.add_child(av_rect)
 		_card_avatars.append(av_rect)
 
-		var lk := _mk("🔒", 18, Color(0.78, 0.90, 1.0, 0.92), 2)
+		var lk := DeepSeaTheme.make_label("🔒", 20, Color(0.84, 0.94, 1.0, 0.92), 3)
 		lk.set_anchors_preset(Control.PRESET_CENTER)
 		lk.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		lk.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -393,22 +454,39 @@ func _ready() -> void:
 		av_holder.add_child(lk)
 		_card_locks.append(lk)
 
-		var nm := _mk("", 14, Color(0.88, 0.94, 1.0), 2)
+		# 右上角微型状态章
+		var ctag := PanelContainer.new()
+		ctag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ctag.anchor_left = 1.0
+		ctag.anchor_right = 1.0
+		ctag.anchor_top = 0.0
+		ctag.offset_right = -2
+		ctag.offset_top = 2
+		ctag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		ctag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ctag.add_theme_stylebox_override("panel", _sb_tag_norm)
+		av_holder.add_child(ctag)
+		_card_tags.append(ctag)
+
+		var ctag_lbl := DeepSeaTheme.make_label("", 10, Color(0.86, 0.95, 1.0), 2)
+		ctag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ctag.add_child(ctag_lbl)
+		_card_tag_lbls.append(ctag_lbl)
+
+		var nm := DeepSeaTheme.make_label("", 14, Color(0.92, 0.96, 1.0), 3)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cvb.add_child(nm)
 		_card_names.append(nm)
 
-		var st := _mk("", 12, Color(0.65, 0.80, 0.92), 2)
-		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cvb.add_child(st)
-		_card_statuses.append(st)
+	root_vb.add_child(DeepSeaTheme.make_keycap_footer([
+		["方向键", "挑选造型", false],
+		["E / Enter", "换上出战", true],
+		["ESC", "返回", false],
+	]))
 
-	var hint := _mk("↑↓←→ / 点击 选择造型　E / 回车 换上出战　ESC 返回主菜单", 13, Color(0.56, 0.70, 0.84), 2)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_vb.add_child(hint)
-
+	Progress.skin_changed.connect(func(_id): if visible: refresh())
+	Progress.achievement_unlocked.connect(func(_a, _r): if visible: refresh())
 	refresh()
 
 
@@ -417,16 +495,25 @@ func _fit() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or _bubbles.is_empty():
+	if not visible:
 		return
 	var t := float(Time.get_ticks_msec()) * 0.001
 	for item: Dictionary in _bubbles:
 		var node := item["node"] as TextureRect
 		var y := float(item["y"]) - float(item["spd"]) * delta
 		if y < -18.0:
-			y = 256.0
+			y = 250.0
 		item["y"] = y
 		node.position = Vector2(float(item["base_x"]) + sin(t * 1.4 + float(item["phase"])) * 6.0, y)
+	if _preview_rect != null:
+		_preview_rect.offset_top = 4.0 + sin(t * 2.1) * 3.0
+		_preview_rect.offset_bottom = -28.0 + sin(t * 2.1) * 3.0
+	if _mini_runner != null and _mini_runner.visible and _sel >= 0 and _sel < _skins.size():
+		var cur_id := String(_skins[_sel]["id"])
+		if _mini_frames.has(cur_id):
+			var arr: Array = _mini_frames[cur_id]
+			_mini_t += delta * 9.0
+			_mini_runner.texture = arr[int(floor(_mini_t)) % arr.size()] as Texture2D
 
 
 func open(initial_skin_id: String = "") -> void:
@@ -463,10 +550,7 @@ func refresh() -> void:
 	for art: Dictionary in _skins:
 		if Progress.is_skin_unlocked(String(art["id"])):
 			unlocked_skins += 1
-	var eq_art := SkinCatalog.get_artwork(Progress.equipped_skin)
-	_summary_lbl.text = "已解锁皮肤 %d / %d　·　当前成就 %d / %d　·　当前出战：%s" % [
-		unlocked_skins, _skins.size(), done_ach, total_ach, String(eq_art.get("name", "深海女仆"))
-	]
+	_summary_lbl.text = "造型 %d/%d · 成就 %d/%d" % [unlocked_skins, _skins.size(), done_ach, total_ach]
 
 	_sel = clampi(_sel, 0, _skins.size() - 1)
 	for i in _skins.size():
@@ -484,131 +568,95 @@ func refresh() -> void:
 		_card_locks[i].visible = not unlocked
 
 		_card_names[i].text = String(art["name"]) if unlocked else "???"
-		var csb := _card_panels[i].get_theme_stylebox("panel") as StyleBoxFlat
 		if is_sel:
-			csb.bg_color = Color(0.11, 0.22, 0.36, 0.96)
-			csb.border_color = Color(1.0, 0.86, 0.46, 0.96)
-			_card_names[i].add_theme_color_override("font_color", Color(1.0, 0.88, 0.50))
+			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_sel)
+			_card_names[i].add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
 		elif equipped:
-			csb.bg_color = Color(0.06, 0.16, 0.22, 0.92)
-			csb.border_color = Color(0.42, 0.90, 0.65, 0.85)
-			_card_names[i].add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
+			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_eq)
+			_card_names[i].add_theme_color_override("font_color", Color(0.64, 0.98, 0.80))
 		else:
-			csb.bg_color = Color(0.05, 0.10, 0.18, 0.86)
-			csb.border_color = Color(0.22, 0.42, 0.58, 0.58)
+			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_norm)
 			_card_names[i].add_theme_color_override("font_color",
-				Color(0.86, 0.94, 1.0) if unlocked else Color(0.56, 0.68, 0.80))
+				Color(0.88, 0.95, 1.0) if unlocked else Color(0.56, 0.68, 0.80))
 
 		if not unlocked:
-			_card_statuses[i].text = "需 %d 成就" % req
-			_card_statuses[i].add_theme_color_override("font_color", Color(0.56, 0.68, 0.80))
+			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_norm)
+			_card_tag_lbls[i].text = "%d成就" % req
+			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.72, 0.84, 0.96))
 		elif equipped:
-			_card_statuses[i].text = "✓ 出战中"
-			_card_statuses[i].add_theme_color_override("font_color", Color(0.52, 0.96, 0.68))
+			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_eq)
+			_card_tag_lbls[i].text = "★出战"
+			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.62, 0.98, 0.78))
 		elif playable:
-			_card_statuses[i].text = "可出战"
-			_card_statuses[i].add_theme_color_override("font_color", Color(1.0, 0.86, 0.48))
+			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_sel)
+			_card_tag_lbls[i].text = "实机"
+			_card_tag_lbls[i].add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
 		else:
-			_card_statuses[i].text = "实机待开发"
-			_card_statuses[i].add_theme_color_override("font_color", Color(0.62, 0.82, 0.96))
+			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_norm)
+			_card_tag_lbls[i].text = "预览"
+			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.74, 0.88, 0.98))
 
-	# 刷新左侧大舞台与详情
+	# 刷新左侧大舞台
 	var cur: Dictionary = _skins[_sel]
 	var cur_id := String(cur["id"])
 	var cur_req := int(cur.get("unlock_achievements", 0))
 	var cur_unlocked := Progress.is_skin_unlocked(cur_id)
 	var cur_playable := SkinCatalog.is_skin_playable(cur_id)
-	var cur_equipped := (Progress.equipped_skin == cur_id)
+	var equipped := (Progress.equipped_skin == cur_id)
 
 	_preview_rect.texture = _load_tex(String(cur["preview"]))
-	var bsb := _badge_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	_preview_rect.material = null if cur_unlocked else _silhouette_mat
+	_lock_stamp.visible = not cur_unlocked
+	_mini_runner.visible = cur_unlocked and cur_playable and _mini_frames.has(cur_id)
 
 	if not cur_unlocked:
-		_preview_rect.material = _silhouette_mat
-		_lock_stamp.visible = true
-		_lock_lbl.text = "尚未解锁 · 神秘剪影"
-		_badge_lbl.text = "未解锁（需 %d 个成就）" % cur_req
+		_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
+		_badge_lbl.text = "🔒 未解锁"
 		_badge_lbl.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96))
-		bsb.border_color = Color(0.36, 0.66, 0.84, 0.78)
-		_skin_title.text = "??? · 神秘造型"
-		_skin_desc.text = "累计达成足够数量的深海成就即可点亮此造型。"
-		var remain := maxi(0, cur_req - done_ach)
-		_cond_lbl.text = "解锁条件：已达成 %d / %d 个成就（还差 %d 个）" % [done_ach, cur_req, remain]
-		_bar_fill.color = Color(0.36, 0.78, 0.96, 0.95)
-		_bar_fill.anchor_right = clampf(float(done_ach) / float(maxi(1, cur_req)), 0.0, 1.0)
-		_prog_lbl.text = "%d / %d" % [mini(done_ach, cur_req), cur_req]
-		_prog_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.96))
-	elif cur_playable:
-		_preview_rect.material = null
-		_lock_stamp.visible = false
-		if cur_equipped:
-			_badge_lbl.text = "✓ 当前出战中"
-			_badge_lbl.add_theme_color_override("font_color", Color(0.56, 0.96, 0.70))
-			bsb.border_color = Color(0.42, 0.86, 0.62, 0.88)
-		else:
-			_badge_lbl.text = "已解锁 · 可出战"
-			_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
-			bsb.border_color = Color(0.92, 0.78, 0.36, 0.88)
-		_skin_title.text = String(cur["name"])
-		_skin_desc.text = String(cur["desc"])
-		_cond_lbl.text = "解锁条件：初始默认自带（支持换装出战）" if cur_req == 0 else "解锁条件：已达成 %d 个成就 · 可换装出战" % cur_req
-		_bar_fill.color = Color(0.46, 0.92, 0.64, 0.98)
-		_bar_fill.anchor_right = 1.0
-		_prog_lbl.text = "可出战"
-		_prog_lbl.add_theme_color_override("font_color", Color(0.52, 0.96, 0.70))
+		_skin_title.text = "神秘深海造型"
+		_skin_desc.text = "解锁条件：累计达成 %d 项成就后显形。" % cur_req
+		_cond_lbl.text = "成就里程碑"
 	else:
-		_preview_rect.material = null
-		_lock_stamp.visible = false
-		_badge_lbl.text = "已解锁 · 实机动作待开发"
-		_badge_lbl.add_theme_color_override("font_color", Color(0.72, 0.88, 1.0))
-		bsb.border_color = Color(0.40, 0.72, 0.92, 0.82)
+		if equipped:
+			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_eq)
+			_badge_lbl.text = "★ 当前出战"
+			_badge_lbl.add_theme_color_override("font_color", Color(0.64, 0.98, 0.80))
+		elif cur_playable:
+			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_sel)
+			_badge_lbl.text = "✓ 已实装实机"
+			_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
+		else:
+			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
+			_badge_lbl.text = "❖ 造型预览"
+			_badge_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
 		_skin_title.text = String(cur["name"])
 		_skin_desc.text = String(cur["desc"])
-		_cond_lbl.text = "解锁条件：已达成 %d 个成就 · 实机动作待开发，敬请期待" % cur_req
-		_bar_fill.color = Color(0.46, 0.92, 0.64, 0.98)
-		_bar_fill.anchor_right = 1.0
-		_prog_lbl.text = "已解锁"
-		_prog_lbl.add_theme_color_override("font_color", Color(0.52, 0.96, 0.70))
+		_cond_lbl.text = "初始伙伴" if cur_req == 0 else "成就条件已达成"
 
-	_update_equip_btn(cur_id, cur_unlocked, cur_playable, cur_equipped, cur_req)
+	var denom := maxi(1, cur_req)
+	var ratio := 1.0 if cur_unlocked else clampf(float(done_ach) / float(denom), 0.0, 1.0)
+	_prog_bar.ratio = ratio
+	_prog_bar.completed = cur_unlocked
+	_prog_lbl.text = "%d / %d" % [done_ach, cur_req] if cur_req > 0 else "已就绪"
+	_prog_lbl.add_theme_color_override("font_color",
+		Color(0.56, 0.96, 0.72) if cur_unlocked else Color(0.84, 0.92, 1.0))
 
-
-func _update_equip_btn(skin_id: String, unlocked: bool, playable: bool, equipped: bool, req: int) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	if not unlocked:
+	if not cur_unlocked:
 		_equip_btn.disabled = true
-		_equip_btn.text = "未解锁（需达成 %d 个成就）" % req
-		sb.bg_color = Color(0.06, 0.11, 0.18, 0.75)
-		sb.border_color = Color(0.28, 0.42, 0.56, 0.55)
-		_equip_btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.68, 0.80))
-	elif not playable:
+		_equip_btn.text = "还差 %d 项成就解锁" % maxi(1, cur_req - done_ach)
+		DeepSeaTheme.apply_pixel_button(_equip_btn, "slate", 14.0, 6.0)
+	elif not cur_playable:
 		_equip_btn.disabled = true
-		_equip_btn.text = "实机动作待开发（敬请期待）"
-		sb.bg_color = Color(0.06, 0.12, 0.20, 0.78)
-		sb.border_color = Color(0.30, 0.50, 0.70, 0.60)
-		_equip_btn.add_theme_color_override("font_disabled_color", Color(0.64, 0.80, 0.94))
+		_equip_btn.text = "实机动作制作中"
+		DeepSeaTheme.apply_pixel_button(_equip_btn, "slate", 14.0, 6.0)
 	elif equipped:
 		_equip_btn.disabled = true
-		_equip_btn.text = "✓ 当前出战形象"
-		sb.bg_color = Color(0.08, 0.24, 0.18, 0.90)
-		sb.border_color = Color(0.45, 0.92, 0.65, 0.90)
-		_equip_btn.add_theme_color_override("font_disabled_color", Color(0.56, 0.96, 0.72))
+		_equip_btn.text = "✓ 当前已穿戴"
+		DeepSeaTheme.apply_pixel_button(_equip_btn, "aqua", 14.0, 6.0)
 	else:
 		_equip_btn.disabled = false
-		_equip_btn.text = "换上此形象（点击 / E）"
-		sb.bg_color = Color(0.14, 0.25, 0.40, 0.96)
-		sb.border_color = Color(1.0, 0.85, 0.45, 0.95)
-		_equip_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
-	_equip_btn.add_theme_stylebox_override("normal", sb)
-	_equip_btn.add_theme_stylebox_override("hover", sb)
-	_equip_btn.add_theme_stylebox_override("pressed", sb)
-	_equip_btn.add_theme_stylebox_override("disabled", sb)
+		_equip_btn.text = "换上这套出战"
+		DeepSeaTheme.apply_pixel_button(_equip_btn, "amber", 14.0, 6.0)
 
 
 func _on_equip_pressed() -> void:
@@ -681,13 +729,3 @@ func _on_dim_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		close()
 		get_viewport().set_input_as_handled()
-
-
-func _mk(text: String, size: int, col: Color, outline: int = 3) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.03, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", outline)
-	return l

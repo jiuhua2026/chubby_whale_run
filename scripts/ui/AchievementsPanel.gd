@@ -15,6 +15,8 @@ var _tab_btns: Array[Button] = []
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _cards: Array[Dictionary] = []
+var _sb_card_done: StyleBoxTexture
+var _sb_card_todo: StyleBoxTexture
 
 
 class BadgeIcon extends Control:
@@ -105,21 +107,16 @@ func _ready() -> void:
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
 
+	_sb_card_done = DeepSeaTheme.slot_box("equipped", 12.0, 8.0)
+	_sb_card_todo = DeepSeaTheme.slot_box("normal", 12.0, 8.0)
+
 	var panel := PanelContainer.new()
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.custom_minimum_size = Vector2(920, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.028, 0.068, 0.118, 0.97)
-	sb.border_color = Color(0.32, 0.60, 0.78, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", DeepSeaTheme.panel_slate_box(26.0, 22.0, 18.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 
@@ -127,9 +124,30 @@ func _ready() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	panel.add_child(root_vb)
 
-	var title := _mk("深海成就", 24, Color(0.86, 0.95, 1.0), 4)
+	var hdr := Control.new()
+	hdr.custom_minimum_size = Vector2(0, 34)
+	root_vb.add_child(hdr)
+
+	var title := DeepSeaTheme.make_label("深海成就图鉴", 24, Color(1.0, 0.90, 0.56), 4)
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_vb.add_child(title)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hdr.add_child(title)
+
+	var btn_close := Button.new()
+	btn_close.text = "×"
+	btn_close.custom_minimum_size = Vector2(30, 28)
+	btn_close.anchor_left = 1.0
+	btn_close.anchor_right = 1.0
+	btn_close.offset_left = -30
+	btn_close.offset_top = 3
+	btn_close.offset_bottom = 31
+	btn_close.add_theme_font_size_override("font_size", 16)
+	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
+	btn_close.pressed.connect(close)
+	hdr.add_child(btn_close)
+
+	root_vb.add_child(DeepSeaTheme.make_divider())
 
 	_summary_lbl = _mk("", 14, Color(0.70, 0.86, 0.98), 2)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -184,18 +202,10 @@ func _ready() -> void:
 		var tag := String(ach.get("tag", "历程"))
 
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(422, 86)
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.custom_minimum_size = Vector2(422, 88)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.05, 0.10, 0.17, 0.90)
-		csb.border_color = Color(0.22, 0.42, 0.58, 0.60)
-		csb.set_border_width_all(1)
-		csb.set_corner_radius_all(8)
-		csb.content_margin_left = 12
-		csb.content_margin_right = 12
-		csb.content_margin_top = 8
-		csb.content_margin_bottom = 8
-		card.add_theme_stylebox_override("panel", csb)
+		card.add_theme_stylebox_override("panel", _sb_card_todo)
 		_grid.add_child(card)
 
 		var hb := HBoxContainer.new()
@@ -271,9 +281,11 @@ func _ready() -> void:
 			"prog_lbl": prog_lbl,
 		})
 
-	var hint := _mk("←→ / 点击 切换分类　↑↓ / 滚轮 浏览列表　ESC / 回车 返回设置", 13, Color(0.56, 0.70, 0.84), 2)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_vb.add_child(hint)
+	root_vb.add_child(DeepSeaTheme.make_keycap_footer([
+		["←→", "切换分类", false],
+		["↑↓", "上下浏览", false],
+		["ESC", "返回设置", true],
+	]))
 
 	refresh()
 
@@ -331,24 +343,7 @@ func refresh() -> void:
 		var btn := _tab_btns[ci]
 		btn.text = "%s (%d/%d)" % [cat, cat_done, cat_total] if cat != "全部" else "全部 (%d)" % cat_total
 		var on := (ci == _cat_idx)
-		var tsb := StyleBoxFlat.new()
-		tsb.set_border_width_all(1)
-		tsb.set_corner_radius_all(6)
-		tsb.content_margin_left = 10
-		tsb.content_margin_right = 10
-		tsb.content_margin_top = 4
-		tsb.content_margin_bottom = 4
-		if on:
-			tsb.bg_color = Color(0.14, 0.27, 0.42, 0.96)
-			tsb.border_color = Color(1.0, 0.85, 0.45, 0.95)
-			btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
-		else:
-			tsb.bg_color = Color(0.05, 0.11, 0.19, 0.86)
-			tsb.border_color = Color(0.24, 0.44, 0.60, 0.58)
-			btn.add_theme_color_override("font_color", Color(0.74, 0.86, 0.96))
-		btn.add_theme_stylebox_override("normal", tsb)
-		btn.add_theme_stylebox_override("hover", tsb)
-		btn.add_theme_stylebox_override("pressed", tsb)
+		DeepSeaTheme.apply_pixel_button(btn, "amber" if on else "slate", 8.0, 4.0)
 
 	var active_cat := String(CATEGORIES[_cat_idx])
 	for c: Dictionary in _cards:
@@ -364,7 +359,6 @@ func refresh() -> void:
 		var done := bool(pr["done"])
 		(c["badge"] as BadgeIcon).set_state(done)
 
-		var csb := card.get_theme_stylebox("panel") as StyleBoxFlat
 		var name_lbl := c["name_lbl"] as Label
 		var status_lbl := c["status_lbl"] as Label
 		var desc_lbl := c["desc_lbl"] as Label
@@ -375,8 +369,7 @@ func refresh() -> void:
 		prog_lbl.text = String(pr["text"])
 
 		if done:
-			csb.bg_color = Color(0.07, 0.16, 0.24, 0.94)
-			csb.border_color = Color(0.92, 0.78, 0.36, 0.86)
+			card.add_theme_stylebox_override("panel", _sb_card_done)
 			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.50))
 			desc_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
 			status_lbl.text = "✓ 已达成"
@@ -384,8 +377,7 @@ func refresh() -> void:
 			bar_fill.color = Color(0.46, 0.92, 0.64, 0.98)
 			prog_lbl.add_theme_color_override("font_color", Color(0.52, 0.96, 0.70))
 		else:
-			csb.bg_color = Color(0.04, 0.09, 0.16, 0.88)
-			csb.border_color = Color(0.22, 0.40, 0.56, 0.55)
+			card.add_theme_stylebox_override("panel", _sb_card_todo)
 			name_lbl.add_theme_color_override("font_color", Color(0.84, 0.91, 0.98))
 			desc_lbl.add_theme_color_override("font_color", Color(0.64, 0.76, 0.88))
 			status_lbl.text = "未解锁"

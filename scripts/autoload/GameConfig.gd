@@ -527,10 +527,22 @@ func jump_distance(speed: float = -1.0) -> float:
 
 
 # ---------------------------------------------------------------- v2.0 Phase 1 · 鲸尾兜采植与黑鲸娘二阶段 Boss
-## 初始「鲸尾兜」容量：9 格常规海生植物 + 1 格星光藻专属格（共 10 格，互不顶替）
-const cooler_basic_base_capacity := 9
-const cooler_star_base_capacity := 1
-const cooler_base_capacity := 10
+## 初始「鲸尾兜」容量：3 格常规海生植物 + 0 格星光藻专属格（Lv.1 才解锁第 1 格星光藻；满级 5+2=7 格）
+const cooler_basic_base_capacity := 3
+const cooler_star_base_capacity := 0
+const cooler_base_capacity := 3
+
+
+## 根据鲸尾兜升级等级返回 Vector2i(常规容量, 星光藻专属容量)
+## Lv.0: 3+0=3 | Lv.1: 3+1=4 | Lv.2: 5+1=6 | Lv.3(满级): 5+2=7
+static func cooler_caps_for_lv(lv: int) -> Vector2i:
+	if lv <= 0:
+		return Vector2i(3, 0)
+	if lv == 1:
+		return Vector2i(3, 1)
+	if lv == 2:
+		return Vector2i(5, 1)
+	return Vector2i(5, 2)
 ## 撞击障碍未开冲刺/无水泡护盾时，从鲸尾兜意外滑落 1 株采集物的概率（30%）
 const hit_plant_drop_chance := 0.30
 

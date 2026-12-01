@@ -1399,29 +1399,35 @@ func _run_phase1_demo() -> void:
 		if not FxCatalog.SPECS.has(fx_k) or not ResourceLoader.exists(String(FxCatalog.SPECS[fx_k]["path"])):
 			fail.call("缺少 pixelfx 资源: " + fx_k)
 
-	# 2. 鲸尾兜容量(9 格常规 + 1 格星光藻专属 = 10 格) & 互不顶替
+	# 2. 鲸尾兜容量(Lv.0: 3常规+0星光藻; Lv.1: 3+1; Lv.2: 5+1; Lv.3: 5+2) & 未解锁星光藻拒收/互不顶替
 	GameState.start_run(GameState.Mode.NORMAL)
-	if GameState.basic_cap != 9 or GameState.star_cap != 1 or GameState.cooler_cap != 10:
-		fail.call("鲸尾兜初始容量应为 9+1=10，实际=%d+%d=%d" % [
+	if GameState.basic_cap != 3 or GameState.star_cap != 0 or GameState.cooler_cap != 3:
+		fail.call("鲸尾兜 Lv.0 初始容量应为 3+0=3，实际=%d+%d=%d" % [
 			GameState.basic_cap, GameState.star_cap, GameState.cooler_cap
 		])
-	for _i in 4:
-		if not GameState.add_plant("kelp"):
-			fail.call("装入第 %d 棵 kelp 失败" % (_i + 1))
-	for _i in 3:
-		if not GameState.add_plant("nori"):
-			fail.call("装入第 %d 棵 nori 失败" % (_i + 1))
-	for _i in 2:
-		if not GameState.add_plant("seaweed"):
-			fail.call("装入第 %d 棵 seaweed 失败" % (_i + 1))
-	if GameState.basic_plants_count() != 9:
-		fail.call("常规 9 格计数异常=%d" % GameState.basic_plants_count())
+	if not GameState.add_plant("kelp") or not GameState.add_plant("nori") or not GameState.add_plant("seaweed"):
+		fail.call("Lv.0 装入 3 株基础植物失败")
+	if GameState.basic_plants_count() != 3:
+		fail.call("常规 3 格计数异常=%d" % GameState.basic_plants_count())
 	if GameState.add_plant("nori") or GameState.add_plant("kelp"):
-		fail.call("常规 9 格满后不应继续装入或顶替普通植物")
+		fail.call("常规 3 格满后不应继续装入或顶替普通植物")
+	if GameState.add_plant("star_algae"):
+		fail.call("Lv.0 尚未解锁星光藻专属格，不应收入 star_algae")
+	if not hud._lbl_drop_toast.visible or not hud._lbl_drop_toast.text.begins_with("星光藻格未解锁"):
+		fail.call("Lv.0 拾取星光藻未弹出解锁提示: toast=%s" % hud._lbl_drop_toast.text)
+
+	Progress.cooler_upgrade_lv = 1
+	GameState.start_run(GameState.Mode.NORMAL)
+	if GameState.basic_cap != 3 or GameState.star_cap != 1 or GameState.cooler_cap != 4:
+		fail.call("鲸尾兜 Lv.1 容量应为 3+1=4，实际=%d+%d=%d" % [
+			GameState.basic_cap, GameState.star_cap, GameState.cooler_cap
+		])
+	if not GameState.add_plant("kelp") or not GameState.add_plant("nori") or not GameState.add_plant("seaweed"):
+		fail.call("Lv.1 装入 3 株基础植物失败")
 	if not GameState.add_plant("star_algae"):
-		fail.call("常规 9 格满后专属第 10 格应可收入 star_algae")
-	if int(GameState.run_plants["kelp"]) != 4 or int(GameState.run_plants["nori"]) != 3 \
-			or int(GameState.run_plants["seaweed"]) != 2 or int(GameState.run_plants["star_algae"]) != 1:
+		fail.call("Lv.1 专属星光藻格应可收入 1 株 star_algae")
+	if int(GameState.run_plants["kelp"]) != 1 or int(GameState.run_plants["nori"]) != 1 \
+			or int(GameState.run_plants["seaweed"]) != 1 or int(GameState.run_plants["star_algae"]) != 1:
 		fail.call("星光藻收入后不得顶替已有植物: " + str(GameState.run_plants))
 	if GameState.add_plant("star_algae"):
 		fail.call("星光藻专属 1 格满后不应超收")
@@ -1435,22 +1441,22 @@ func _run_phase1_demo() -> void:
 	player.take_hit("low")
 	if player.bubble_shield != 0 or player._stun > 0.0 or player.speed < spd_before * 0.99 or player.dash_charge != 2:
 		fail.call("水泡护盾未正确免除减速或误扣势能")
-	if GameState.total_plants() != 10:
+	if GameState.total_plants() != 4:
 		fail.call("水泡护盾抵挡撞击时不应滑落收集物")
 	var dropped_p := GameState.drop_random_plant(true)
-	if dropped_p == "" or GameState.total_plants() != 9 \
+	if dropped_p == "" or GameState.total_plants() != 3 \
 			or not hud._lbl_drop_toast.visible \
 			or not hud._lbl_drop_toast.text.begins_with("有物品不小心滑落（"):
 		fail.call("收集物滑落逻辑或 HUD 提示异常: dropped=%s toast=%s" % [
 			dropped_p, hud._lbl_drop_toast.text
 		])
 
-	# 4. 冲刺破障 + ~1500m 采满节奏/等概率随机/无低障顶部悬空
+	# 4. 冲刺破障 + 500~600m 植物刷新间隔/防连种/无低障顶部悬空
 	terrain.reset()
 	var broke_any := false
 	var seen_chunk_cols := {}
 	var spawned_plants: Array[Dictionary] = []
-	for k in 120:
+	for k in 200:
 		terrain.update_for(player.global_position.x + float(k) * 800.0)
 		for chunk in terrain._chunks:
 			if seen_chunk_cols.has(chunk.start_col):
@@ -1474,9 +1480,10 @@ func _run_phase1_demo() -> void:
 				spawned_plants.append({"gcol": chunk.start_col + lcol, "id": pick.plant_id})
 	if not broke_any:
 		fail.call("测试用地形未找到可破坏矮障碍")
-	if spawned_plants.size() < 6:
-		fail.call("1500m 区间内收集物过少: %d" % spawned_plants.size())
+	if spawned_plants.size() < 3:
+		fail.call("2500m 区间内收集物过少: %d" % spawned_plants.size())
 	else:
+		var min_gap := 999999
 		var max_gap := 0
 		for idx_p in spawned_plants.size():
 			var item: Dictionary = spawned_plants[idx_p]
@@ -1485,9 +1492,11 @@ func _run_phase1_demo() -> void:
 				var prev_item: Dictionary = spawned_plants[idx_p - 1]
 				if String(prev_item["id"]) == pid_s:
 					fail.call("收集物连续出现同种植物: " + pid_s)
-				max_gap = maxi(max_gap, int(item["gcol"]) - int(prev_item["gcol"]))
-		if max_gap > 205:
-			fail.call("植物间距偏大(>205m): %d 列" % max_gap)
+				var gap_cols := int(item["gcol"]) - int(prev_item["gcol"])
+				min_gap = mini(min_gap, gap_cols)
+				max_gap = maxi(max_gap, gap_cols)
+		if min_gap < 480 or max_gap > 640:
+			fail.call("植物刷新间距应为 500~600m，实际=%d~%dm" % [min_gap, max_gap])
 
 	# 5. 常规模式不狂暴只追击击退；困难模式近身弹开(<=240px) 1/2/3 扣血切图并进狂暴二阶段
 	GameState.start_run(GameState.Mode.NORMAL)
@@ -1716,23 +1725,24 @@ func _prepare_shop_shot() -> void:
 	sp._try_place_on_tray("burger", true)
 	sp._try_place_on_tray("supreme", true)
 	sp._cust_slots[0].occupied = true
-	sp._cust_slots[0].cust_id = "seahorse"
-	sp._cust_slots[0].max_patience = 28.0
-	sp._cust_slots[0].patience = 24.0
+	sp._cust_slots[0].cust_id = "puffer"
+	sp._cust_slots[0].max_patience = 18.0
+	sp._cust_slots[0].patience = 14.0
 	sp._cust_slots[0].orders.clear()
 	sp._cust_slots[0].orders.append("fries")
 	sp._cust_slots[1].occupied = true
-	sp._cust_slots[1].cust_id = "jelly"
+	sp._cust_slots[1].cust_id = "octopus"
 	sp._cust_slots[1].orders.clear()
+	sp._cust_slots[1].orders.append("wrap")
 	sp._cust_slots[1].orders.append("nuggets")
-	sp._cust_slots[1].max_patience = 32.0
-	sp._cust_slots[1].patience = 28.0
+	sp._cust_slots[1].max_patience = 40.0
+	sp._cust_slots[1].patience = 35.0
 	sp._cust_slots[2].occupied = true
-	sp._cust_slots[2].cust_id = "shark"
+	sp._cust_slots[2].cust_id = "crab"
 	sp._cust_slots[2].orders.clear()
 	sp._cust_slots[2].orders.append("supreme")
-	sp._cust_slots[2].max_patience = 34.0
-	sp._cust_slots[2].patience = 29.0
+	sp._cust_slots[2].max_patience = 26.0
+	sp._cust_slots[2].patience = 22.0
 	sp._refresh_ui()
 
 
@@ -1749,31 +1759,52 @@ func _run_phase2_demo() -> void:
 			or String(MainMenu.OPTIONS[1]["title"]) != "鲸堡小店":
 		fail.call("MainMenu 入口配置异常")
 
-	# 2. 打开小店并验证首次开业赠礼、2分半营业、固定座位(含水母姐妹)、慢火金脆与黑鲸娘双倍小费
+	# 2. 打开小店并验证首次开业赠礼、1分钟营业、9位海洋顾客资源与机制、慢火金脆与评委/河豚/黑鲸娘赏金
 	menu.open_shop()
 	var sp := menu._shop
-	if not sp.visible or int(Progress.ingredients["kelp"]) != 3 or int(Progress.ingredients["nori"]) != 2:
+	if not sp.visible or int(Progress.ingredients["kelp"]) != 2 or int(Progress.ingredients["nori"]) != 2:
 		fail.call("小店首次打开赠礼异常: " + str(Progress.ingredients))
-	if not is_equal_approx(ShopPanel.SHIFT_DURATION, 150.0):
-		fail.call("小店单轮营业时长应为 150s (2:30)")
+	if not is_equal_approx(ShopPanel.SHIFT_DURATION, 60.0):
+		fail.call("小店单轮营业时长应为 60s (1:00)")
+	if ShopCatalog.CUSTOMERS.size() != 9:
+		fail.call("海洋顾客配置应为 9 位，实际=%d" % ShopCatalog.CUSTOMERS.size())
+	for cspec: Dictionary in ShopCatalog.CUSTOMERS:
+		if not ResourceLoader.exists(String(cspec["wait_tex"])) or not ResourceLoader.exists(String(cspec["eat_tex"])):
+			fail.call("缺少海洋顾客贴图资源: " + String(cspec["id"]))
 
 	sp._start_shift()
-	# 开局先于 Booth 1 迎来水母姐妹，Slot 0 固定海马，Slot 1 下次轮到海龟爷爷，Slot 2 为锤头鲨/黑鲸娘
-	if not sp._cust_slots[1].occupied or sp._cust_slots[1].cust_id != "jelly":
-		fail.call("Slot 1 首客应保障水母姐妹登场: " + sp._cust_slots[1].cust_id)
-	sp._cust_slots[0].leave_cd = 0.0
-	sp._try_spawn_customer(0)
-	if not sp._cust_slots[0].occupied or sp._cust_slots[0].cust_id != "seahorse":
-		fail.call("Slot 0 外卖窗应固定海马: " + sp._cust_slots[0].cust_id)
-	sp._cust_slots[1].occupied = false
-	sp._cust_slots[1].leave_cd = 0.0
-	sp._try_spawn_customer(1)
-	if sp._cust_slots[1].cust_id != "turtle":
-		fail.call("Slot 1 轮转应出现海龟爷爷: " + sp._cust_slots[1].cust_id)
+	# 60s 紧凑营业：开局立即在 Slot 0 & Slot 1 入座 2 位顾客
+	if not sp._cust_slots[0].occupied or not sp._cust_slots[1].occupied:
+		fail.call("开局应同时迎来 2 位海洋顾客入座")
+	if not ["seahorse", "puffer", "crab"].has(sp._cust_slots[0].cust_id):
+		fail.call("Slot 0 外卖窗顾客不合法: " + sp._cust_slots[0].cust_id)
+
+	# 验证单局一轮内不重样发牌池（含跨席位兜底）及乔装黑鲸娘单局至多出现 1 次
+	var seen_in_round: Array[String] = []
+	for si in 3:
+		if sp._cust_slots[si].occupied:
+			seen_in_round.append(sp._cust_slots[si].cust_id)
+	var bw_total := 1 if seen_in_round.has("blackwhale") else 0
+	for step_i in 12:
+		var target_slot := step_i % 3
+		sp._cust_slots[target_slot].occupied = false
+		sp._cust_slots[target_slot].leave_cd = 0.0
+		sp._try_spawn_customer(target_slot)
+		var spawned_id := sp._cust_slots[target_slot].cust_id
+		if spawned_id == "blackwhale":
+			bw_total += 1
+		if seen_in_round.size() < 7:
+			if seen_in_round.has(spawned_id):
+				fail.call("全员未轮完前发生客源重复: %s 已在 %s 中" % [spawned_id, str(seen_in_round)])
+		seen_in_round.append(spawned_id)
+	if bw_total > 1:
+		fail.call("乔装黑鲸娘单局不应重复登场 (>1): %d" % bw_total)
+	# 恢复干净的一局准备后续菜品验证
+	sp._start_shift()
 
 	sp._on_craft_dish("fries")
-	if not sp._cook_slots[0].active or sp._cook_slots[0].dish_id != "fries" or sp._cook_slots[0].duration < 2.5:
-		fail.call("海苔咔嚓长条未成功下锅或烹饪节奏未放慢 (dur=%.2f)" % sp._cook_slots[0].duration)
+	if not sp._cook_slots[0].active or sp._cook_slots[0].dish_id != "fries" or sp._cook_slots[0].duration < 2.3:
+		fail.call("海苔咔嚓长条未成功下锅或烹饪节奏异常 (dur=%.2f)" % sp._cook_slots[0].duration)
 	sp._cook_slots[0].progress = 0.72
 	if not sp._trigger_crisp_hit("fryer"):
 		fail.call("金脆区按键判定未触发")
@@ -1785,27 +1816,56 @@ func _run_phase2_demo() -> void:
 	sp._cust_slots[2].eating = false
 	sp._cust_slots[2].orders.clear()
 	sp._cust_slots[2].orders.append("fries")
-	sp._cust_slots[2].max_patience = 30.0
-	sp._cust_slots[2].patience = 30.0
+	sp._cust_slots[2].max_patience = 28.0
+	sp._cust_slots[2].patience = 28.0
 	var coins_before := Progress.shell_coins
 	if not sp._serve_customer_slot(2):
 		fail.call("递餐给乔装黑鲸娘失败")
-	# 基础 12 * 金脆 1.3 * 黑鲸娘 2.0 = 31
-	if Progress.shell_coins - coins_before < 30 or not sp._cust_slots[2].eating:
-		fail.call("黑鲸娘双倍贝壳币或开心嚼嚼状态异常: +%d" % (Progress.shell_coins - coins_before))
+	# 基础 7 * 金脆 1.2 * 黑鲸娘 1.5 = 13
+	if Progress.shell_coins - coins_before != 13 or not sp._cust_slots[2].eating:
+		fail.call("黑鲸娘 1.5× 贝壳币或开心嚼嚼状态异常: +%d" % (Progress.shell_coins - coins_before))
 
-	# 3. 店铺 3 条升级线与保鲜兜容量联动
-	Progress.add_shell_coins(400)
+	# 寄居蟹评委金脆 vs 普通差异 + 河豚半血前加急赏金验证
+	sp._tray[0].dish_id = "fries"
+	sp._tray[0].crisp = true
+	sp._cust_slots[2].occupied = true
+	sp._cust_slots[2].cust_id = "crab"
+	sp._cust_slots[2].eating = false
+	sp._cust_slots[2].orders.assign(["fries"])
+	sp._cust_slots[2].max_patience = 26.0
+	sp._cust_slots[2].patience = 20.0
+	coins_before = Progress.shell_coins
+	sp._serve_customer_slot(2)
+	# 基础 7 * 金脆 1.2 * 评委 1.4 = 12
+	if Progress.shell_coins - coins_before != 12:
+		fail.call("寄居蟹评委金脆赏金应为 12，实际=+%d" % (Progress.shell_coins - coins_before))
+
+	sp._tray[0].dish_id = "fries"
+	sp._tray[0].crisp = false
+	sp._cust_slots[0].occupied = true
+	sp._cust_slots[0].cust_id = "puffer"
+	sp._cust_slots[0].eating = false
+	sp._cust_slots[0].orders.assign(["fries"])
+	sp._cust_slots[0].max_patience = 18.0
+	sp._cust_slots[0].patience = 12.0
+	coins_before = Progress.shell_coins
+	sp._serve_customer_slot(0)
+	# 基础 7 * 河豚 1.05 * 加急 1.2 = round(8.82) = 9
+	if Progress.shell_coins - coins_before != 9:
+		fail.call("河豚急救员加急赏金应为 9，实际=+%d" % (Progress.shell_coins - coins_before))
+
+	# 3. 店铺 3 条升级线与鲸尾兜三级阶梯扩容 (Lv.1: 3+1=4, Lv.2: 5+1=6, Lv.3: 5+2=7)
+	Progress.add_shell_coins(1200)
 	if not Progress.upgrade_shop_track("fryer") or Progress.shop_fryer_lv != 1:
 		fail.call("炸锅升级失败")
 	if not Progress.upgrade_shop_track("decor") or Progress.shop_decor_lv != 1:
 		fail.call("装潢升级失败")
-	if not Progress.upgrade_shop_track("cooler") or Progress.cooler_upgrade_lv != 1 or Progress.cooler_capacity != 12:
-		fail.call("保鲜兜扩容失败: cap=%d" % Progress.cooler_capacity)
+	if not Progress.upgrade_shop_track("cooler") or Progress.cooler_upgrade_lv != 1 or Progress.cooler_capacity != 4:
+		fail.call("鲸尾兜 Lv.1 扩容应为 4，实际 cap=%d" % Progress.cooler_capacity)
 
 	# 验证升级双锅后可同时烹饪 2 份油炸菜
-	Progress.ingredients["kelp"] += 4
-	Progress.ingredients["seaweed"] += 4
+	Progress.ingredients["kelp"] += 6
+	Progress.ingredients["seaweed"] += 6
 	sp._on_craft_dish("burger")
 	sp._on_craft_dish("nuggets")
 	if not sp._cook_slots[0].active or not sp._cook_slots[1].active:
@@ -1836,8 +1896,20 @@ func _run_phase2_demo() -> void:
 	GameState.start_run(GameState.Mode.NORMAL)
 	if Progress.active_meal_buff != "" or GameState.active_run_buff != "shield" or player.bubble_shield != 1:
 		fail.call("正常出海未正确消费并激活护盾 Buff (shield=%d)" % player.bubble_shield)
-	if GameState.cooler_cap != 12 or GameState.basic_cap != 11:
-		fail.call("扩容后的保鲜兜容量未同步到出航状态 (%d/%d)" % [GameState.basic_cap, GameState.cooler_cap])
+	if GameState.cooler_cap != 4 or GameState.basic_cap != 3 or GameState.star_cap != 1:
+		fail.call("Lv.1 扩容后的鲸尾兜容量未同步到出航状态 (%d+%d/%d)" % [GameState.basic_cap, GameState.star_cap, GameState.cooler_cap])
+
+	# 验证 Lv.2 (5+1=6) 与 Lv.3 (5+2=7)
+	if not Progress.upgrade_shop_track("cooler") or Progress.cooler_upgrade_lv != 2 or Progress.cooler_capacity != 6:
+		fail.call("鲸尾兜 Lv.2 扩容应为 6，实际=%d" % Progress.cooler_capacity)
+	GameState.start_run(GameState.Mode.NORMAL)
+	if GameState.basic_cap != 5 or GameState.star_cap != 1 or GameState.cooler_cap != 6:
+		fail.call("Lv.2 同步到出航状态异常: %d+%d=%d" % [GameState.basic_cap, GameState.star_cap, GameState.cooler_cap])
+	if not Progress.upgrade_shop_track("cooler") or Progress.cooler_upgrade_lv != 3 or Progress.cooler_capacity != 7:
+		fail.call("鲸尾兜 Lv.3 扩容应为 7，实际=%d" % Progress.cooler_capacity)
+	GameState.start_run(GameState.Mode.NORMAL)
+	if GameState.basic_cap != 5 or GameState.star_cap != 2 or GameState.cooler_cap != 7:
+		fail.call("Lv.3 同步到出航状态异常: %d+%d=%d" % [GameState.basic_cap, GameState.star_cap, GameState.cooler_cap])
 
 	#    (b) 海藻脆脆块：势能上限 2 格即可冲刺 + (c) 海苔长条：对一阶段黑鲸娘 2 格伤
 	Progress.set_active_meal_buff("nuggets")

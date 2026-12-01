@@ -267,6 +267,7 @@ func _ready() -> void:
 	GameState.menu_opened.connect(_on_menu_opened)
 	GameState.boss_enraged_started.connect(_on_boss_enraged)
 	GameState.plant_dropped.connect(_on_plant_dropped)
+	GameState.plant_pickup_blocked.connect(_on_plant_pickup_blocked)
 	get_viewport().size_changed.connect(_fit_end_root)
 	_fit_end_root()
 	call_deferred("_fit_end_root")
@@ -628,6 +629,21 @@ func _on_plant_dropped(plant_id: String, _total: int, _cap: int) -> void:
 	_drop_toast_t = 2.2
 
 
+func _on_plant_pickup_blocked(_plant_id: String, reason: String) -> void:
+	if _lbl_drop_toast == null:
+		return
+	match reason:
+		"star_locked":
+			_lbl_drop_toast.text = "星光藻格未解锁！回小店扩容鲸尾兜 Lv.1 后可采"
+		"star_full":
+			_lbl_drop_toast.text = "星光藻专属格已满（%d/%d）" % [int(GameState.run_plants["star_algae"]), GameState.star_cap]
+		_:
+			_lbl_drop_toast.text = "鲸尾兜常规格已满（%d/%d）" % [GameState.basic_plants_count(), GameState.basic_cap]
+	_lbl_drop_toast.modulate = Color(1.0, 0.90, 0.52)
+	_lbl_drop_toast.visible = true
+	_drop_toast_t = 2.4
+
+
 func _on_run_ended(reason: String, distance: float, score: int) -> void:
 	_warn_box.visible = false
 	_enrage_banner_t = 0.0
@@ -676,8 +692,10 @@ func _on_run_ended(reason: String, distance: float, score: int) -> void:
 				GameState.basic_plants_count(), GameState.basic_cap,
 				int(rp["kelp"]), int(rp["nori"]), int(rp["seaweed"]),
 			]
-			if GameState.is_hard_mode() or int(rp["star_algae"]) > 0:
+			if GameState.star_cap > 0 or int(rp["star_algae"]) > 0:
 				s_txt += " · 星光藻 %d/%d" % [int(rp["star_algae"]), GameState.star_cap]
+			elif GameState.is_hard_mode():
+				s_txt += " · 星光藻(未解锁)"
 			if GameState.boss_enraged:
 				s_txt += " · 已触发黑血狂暴"
 			_lbl_end_note.text = s_txt
@@ -778,8 +796,11 @@ func update_live(player: Player, director: ChaseDirector) -> void:
 			var bd := ShopCatalog.get_dish(GameState.active_run_buff_dish)
 			if not bd.is_empty():
 				bf_tag = "   套餐:%s" % String(bd["buff_name"])
-		var show_star := GameState.is_hard_mode() or star_n > 0
-		var star_part := (" · 星光藻 %d/%d" % [star_n, GameState.star_cap]) if show_star else ""
+		var star_part := ""
+		if GameState.star_cap > 0 or star_n > 0:
+			star_part = " · 星光藻 %d/%d" % [star_n, GameState.star_cap]
+		elif GameState.is_hard_mode():
+			star_part = " · 星光藻(未解锁)"
 		if pt > 0:
 			_lbl_cooler.text = "鲸尾兜 %d/%d（海带%d 紫菜%d 海藻%d）%s%s%s" % [
 				bt, GameState.basic_cap,

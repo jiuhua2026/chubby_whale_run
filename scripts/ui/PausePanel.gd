@@ -21,6 +21,9 @@ const OPTIONS := ["继续游戏", "设置", "返回主菜单"]
 
 var _rows: Array[Label] = []
 var _marks: Array[Label] = []
+var _row_cards: Array[PanelContainer] = []
+var _sb_row_norm: StyleBoxTexture
+var _sb_row_sel: StyleBoxTexture
 ## 遮罩 + 居中面板的容器。打开设置时整块藏起来（见 `_ready()` 第 0 步）。
 var _body: Control
 var _lbl_info: Label
@@ -68,56 +71,57 @@ func _ready() -> void:
 	dim.gui_input.connect(_on_dim_input)
 	_body.add_child(dim)
 
-	# 2. 居中面板（尺寸/边框/圆角/内边距全部对齐 `SettingsPanel`）
+	_sb_row_norm = DeepSeaTheme.slot_box("normal", 14.0, 7.0)
+	_sb_row_sel = DeepSeaTheme.slot_box("selected", 14.0, 7.0)
+
+	# 2. 居中面板（与深海石板同源）
 	var panel := PanelContainer.new()
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(420, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.030, 0.070, 0.120, 0.94)
-	sb.border_color = Color(0.32, 0.58, 0.74, 0.80)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 28
-	sb.content_margin_right = 28
-	sb.content_margin_top = 22
-	sb.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", sb)
-	# ⚠ **必须显式 STOP**：默认值不可靠，穿透到遮罩就变成"点一下选项面板自己关了"。
+	panel.custom_minimum_size = Vector2(440, 0)
+	panel.add_theme_stylebox_override("panel", DeepSeaTheme.panel_slate_box(28.0, 22.0, 20.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_body.add_child(panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	panel.add_child(vb)
 
-	var title := _mk("已暂停", 26, Color(0.80, 0.92, 1.0), 4)
+	var title := DeepSeaTheme.make_label("深海航行暂停", 24, Color(1.0, 0.90, 0.56), 4)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 
-	# 本局进度。暂停正是玩家最想知道"我现在值多少"的时刻（项目里没有最高分存档，
-	# 一按 ESC 弃局就什么都不剩 —— 这也是这个面板存在的主要理由）。
-	_lbl_info = _mk("", 14, Color(0.62, 0.78, 0.92), 2)
+	vb.add_child(DeepSeaTheme.make_divider())
+
+	var info_slot := PanelContainer.new()
+	info_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	info_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 12.0, 6.0))
+	vb.add_child(info_slot)
+
+	_lbl_info = DeepSeaTheme.make_label("", 14, Color(0.74, 0.90, 1.0), 2)
 	_lbl_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_lbl_info)
-	vb.add_child(_spacer(14))
+	info_slot.add_child(_lbl_info)
+	vb.add_child(_spacer(4))
 
-	# 3. 两个选项。热区按"整行"算（容器 STOP + Label IGNORE）：
-	#    只给 Label 设热区太窄，22px 的字点起来很难受。
-	# 布局 = 固定宽 148 的块（`SHRINK_CENTER` 水平居中）+ 标记列(24) + 左对齐文字。
-	# 为什么不用"整行文字居中"：两行字数不同（4 字 / 5 字），居中的话换选中项时
-	# 整行会左右跳一格；固定块宽 + 左对齐，两行的文字左缘永远在同一条竖线上。
 	for i in OPTIONS.size():
-		var group := HBoxContainer.new()
-		group.mouse_filter = Control.MOUSE_FILTER_STOP
-		group.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		group.custom_minimum_size = Vector2(148, 34)
-		group.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		group.add_theme_constant_override("separation", 0)
-		vb.add_child(group)
+		var card := PanelContainer.new()
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.custom_minimum_size = Vector2(220, 38)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.add_theme_stylebox_override("panel", _sb_row_norm)
+		vb.add_child(card)
+		_row_cards.append(card)
 
-		var mark := _mk("", 22, Color(1.0, 0.86, 0.50), 3)
+		var group := HBoxContainer.new()
+		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.add_theme_constant_override("separation", 4)
+		card.add_child(group)
+
+		var mark := _mk("", 20, Color(1.0, 0.88, 0.52), 3)
 		mark.custom_minimum_size = Vector2(24, 0)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -125,22 +129,24 @@ func _ready() -> void:
 		group.add_child(mark)
 		_marks.append(mark)
 
-		var row := _mk("", 22, Color(0.72, 0.82, 0.92), 3)
+		var row := _mk("", 20, Color(0.82, 0.90, 0.98), 3)
 		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE     # 事件交给 group
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		group.add_child(row)
 		_rows.append(row)
 
-		group.mouse_entered.connect(_on_hover.bind(i))
-		group.gui_input.connect(_on_row_input.bind(i))
+		card.mouse_entered.connect(_on_hover.bind(i))
+		card.gui_input.connect(_on_row_input.bind(i))
 
-	vb.add_child(_spacer(12))
-	var hint := _mk("↑↓ 选择　回车确认　ESC 继续", 13, Color(0.56, 0.70, 0.84), 2)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(hint)
+	vb.add_child(_spacer(6))
+	vb.add_child(DeepSeaTheme.make_keycap_footer([
+		["↑↓", "选行", false],
+		["Enter", "确认", true],
+		["ESC", "继续", false],
+	]))
 
 	# 4. 设置面板。**必须最后 add**：它要盖在暂停面板的选项之上，且
 	#    `_unhandled_input` 是"子节点先收到"，挂最后才能先吃按键。
@@ -271,12 +277,11 @@ func _on_dim_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	for i in _rows.size():
 		var on := i == _sel
-		# 标记单独占一列（见 `_ready()` 里的布局说明），文字本身不带缩进 ——
-		# 两行的文字因此**严格对齐**，选中只多出一个 ▶，不会整行往右跳。
+		_row_cards[i].add_theme_stylebox_override("panel", _sb_row_sel if on else _sb_row_norm)
 		_marks[i].text = "▶" if on else ""
 		_rows[i].text = OPTIONS[i]
 		_rows[i].add_theme_color_override("font_color",
-			Color(1.0, 0.86, 0.50) if on else Color(0.72, 0.82, 0.92))
+			Color(1.0, 0.90, 0.56) if on else Color(0.80, 0.88, 0.96))
 
 
 # ---------------------------------------------------------------- 小工具
