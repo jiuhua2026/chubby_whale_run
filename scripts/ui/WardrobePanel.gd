@@ -142,7 +142,7 @@ func _ready() -> void:
 	hdr.custom_minimum_size = Vector2(0, 34)
 	root_vb.add_child(hdr)
 
-	var title := DeepSeaTheme.make_label("深海换装衣橱", 24, Color(1.0, 0.90, 0.56), 4)
+	var title := DeepSeaTheme.make_label("深海换装衣橱", 26, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -158,7 +158,7 @@ func _ready() -> void:
 	pill.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 10.0, 3.0))
 	hdr.add_child(pill)
 
-	_summary_lbl = DeepSeaTheme.make_label("", 13, Color(0.76, 0.92, 1.0), 2)
+	_summary_lbl = DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_TEXT_BONE, 0, false)
 	_summary_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pill.add_child(_summary_lbl)
 
@@ -170,8 +170,8 @@ func _ready() -> void:
 	btn_close.offset_left = -30
 	btn_close.offset_top = 3
 	btn_close.offset_bottom = 31
-	btn_close.add_theme_font_size_override("font_size", 16)
 	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
+	DeepSeaTheme.style_button_font(btn_close, 14, false)
 	btn_close.pressed.connect(close)
 	hdr.add_child(btn_close)
 
@@ -326,7 +326,7 @@ func _ready() -> void:
 	_lock_stamp.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("normal", 14.0, 6.0))
 	stage_bg.add_child(_lock_stamp)
 
-	_lock_lbl = DeepSeaTheme.make_label("尚未解锁 · 神秘剪影", 14, Color(0.80, 0.92, 1.0), 3)
+	_lock_lbl = DeepSeaTheme.make_label("尚未解锁 · 神秘剪影", 12, DeepSeaTheme.COL_TEXT_BONE, 0, true, 1)
 	_lock_stamp.add_child(_lock_lbl)
 
 	_badge_panel = PanelContainer.new()
@@ -341,7 +341,7 @@ func _ready() -> void:
 	_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
 	stage_bg.add_child(_badge_panel)
 
-	_badge_lbl = DeepSeaTheme.make_label("", 12, Color(0.88, 0.96, 1.0), 2)
+	_badge_lbl = DeepSeaTheme.make_label("", 12, DeepSeaTheme.COL_TEXT_BONE, 0, false, 1)
 	_badge_panel.add_child(_badge_lbl)
 
 	# 舷窗石框蒙在最上层形成真·内嵌舞台框
@@ -352,10 +352,10 @@ func _ready() -> void:
 	stage_rim.add_theme_stylebox_override("panel", DeepSeaTheme.stage_frame_box())
 	stage.add_child(stage_rim)
 
-	_skin_title = DeepSeaTheme.make_label("", 22, Color(1.0, 0.88, 0.52), 4)
+	_skin_title = DeepSeaTheme.make_label("", 22, DeepSeaTheme.COL_ACCENT_GOLD, 0, false, 2)
 	left_col.add_child(_skin_title)
 
-	_skin_desc = DeepSeaTheme.make_label("", 14, Color(0.78, 0.88, 0.96), 2)
+	_skin_desc = DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_TEXT_BONE, 0, false, 1)
 	_skin_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_skin_desc.custom_minimum_size = Vector2(396, 36)
 	left_col.add_child(_skin_desc)
@@ -373,11 +373,11 @@ func _ready() -> void:
 	cond_row.add_theme_constant_override("separation", 8)
 	cond_vb.add_child(cond_row)
 
-	_cond_lbl = DeepSeaTheme.make_label("", 13, Color(0.70, 0.88, 0.98), 2)
+	_cond_lbl = DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_TEXT_MUTED, 0, false, 1)
 	_cond_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cond_row.add_child(_cond_lbl)
 
-	_prog_lbl = DeepSeaTheme.make_label("", 13, Color(0.92, 0.96, 1.0), 2)
+	_prog_lbl = DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_TEXT_BONE, 0, false, 1)
 	cond_row.add_child(_prog_lbl)
 
 	_prog_bar = PixelProgressBar.new()
@@ -386,7 +386,6 @@ func _ready() -> void:
 	_equip_btn = Button.new()
 	_equip_btn.custom_minimum_size = Vector2(236, 40)
 	_equip_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_equip_btn.add_theme_font_size_override("font_size", 15)
 	_equip_btn.pressed.connect(_on_equip_pressed)
 	DeepSeaTheme.apply_pixel_button(_equip_btn, "amber", 14.0, 6.0)
 	left_col.add_child(_equip_btn)
@@ -444,7 +443,7 @@ func _ready() -> void:
 		av_holder.add_child(av_rect)
 		_card_avatars.append(av_rect)
 
-		var lk := DeepSeaTheme.make_label("🔒", 20, Color(0.84, 0.94, 1.0, 0.92), 3)
+		var lk := DeepSeaTheme.make_label("🔒", 20, DeepSeaTheme.COL_TEXT_BONE, 1, false, 1)
 		lk.set_anchors_preset(Control.PRESET_CENTER)
 		lk.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		lk.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -468,12 +467,12 @@ func _ready() -> void:
 		av_holder.add_child(ctag)
 		_card_tags.append(ctag)
 
-		var ctag_lbl := DeepSeaTheme.make_label("", 10, Color(0.86, 0.95, 1.0), 2)
+		var ctag_lbl := DeepSeaTheme.make_label("", 10, DeepSeaTheme.COL_TEXT_BONE, 0, false, 1)
 		ctag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ctag.add_child(ctag_lbl)
 		_card_tag_lbls.append(ctag_lbl)
 
-		var nm := DeepSeaTheme.make_label("", 14, Color(0.92, 0.96, 1.0), 3)
+		var nm := DeepSeaTheme.make_label("", 12, DeepSeaTheme.COL_TEXT_BONE, 0, true, 1)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cvb.add_child(nm)
@@ -570,31 +569,31 @@ func refresh() -> void:
 		_card_names[i].text = String(art["name"]) if unlocked else "???"
 		if is_sel:
 			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_sel)
-			_card_names[i].add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
+			_card_names[i].add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 		elif equipped:
 			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_eq)
-			_card_names[i].add_theme_color_override("font_color", Color(0.64, 0.98, 0.80))
+			_card_names[i].add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 		else:
 			_card_panels[i].add_theme_stylebox_override("panel", _sb_card_norm)
 			_card_names[i].add_theme_color_override("font_color",
-				Color(0.88, 0.95, 1.0) if unlocked else Color(0.56, 0.68, 0.80))
+				DeepSeaTheme.COL_TEXT_BONE if unlocked else DeepSeaTheme.COL_TEXT_MUTED)
 
 		if not unlocked:
 			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_norm)
 			_card_tag_lbls[i].text = "%d成就" % req
-			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.72, 0.84, 0.96))
+			_card_tag_lbls[i].add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 		elif equipped:
 			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_eq)
 			_card_tag_lbls[i].text = "★出战"
-			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.62, 0.98, 0.78))
+			_card_tag_lbls[i].add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 		elif playable:
 			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_sel)
 			_card_tag_lbls[i].text = "实机"
-			_card_tag_lbls[i].add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
+			_card_tag_lbls[i].add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 		else:
 			_card_tags[i].add_theme_stylebox_override("panel", _sb_tag_norm)
 			_card_tag_lbls[i].text = "预览"
-			_card_tag_lbls[i].add_theme_color_override("font_color", Color(0.74, 0.88, 0.98))
+			_card_tag_lbls[i].add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
 
 	# 刷新左侧大舞台
 	var cur: Dictionary = _skins[_sel]
@@ -612,7 +611,7 @@ func refresh() -> void:
 	if not cur_unlocked:
 		_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
 		_badge_lbl.text = "🔒 未解锁"
-		_badge_lbl.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96))
+		_badge_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 		_skin_title.text = "神秘深海造型"
 		_skin_desc.text = "解锁条件：累计达成 %d 项成就后显形。" % cur_req
 		_cond_lbl.text = "成就里程碑"
@@ -620,15 +619,15 @@ func refresh() -> void:
 		if equipped:
 			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_eq)
 			_badge_lbl.text = "★ 当前出战"
-			_badge_lbl.add_theme_color_override("font_color", Color(0.64, 0.98, 0.80))
+			_badge_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 		elif cur_playable:
 			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_sel)
 			_badge_lbl.text = "✓ 已实装实机"
-			_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.54))
+			_badge_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 		else:
 			_badge_panel.add_theme_stylebox_override("panel", _sb_tag_norm)
 			_badge_lbl.text = "❖ 造型预览"
-			_badge_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
+			_badge_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
 		_skin_title.text = String(cur["name"])
 		_skin_desc.text = String(cur["desc"])
 		_cond_lbl.text = "初始伙伴" if cur_req == 0 else "成就条件已达成"
@@ -639,7 +638,7 @@ func refresh() -> void:
 	_prog_bar.completed = cur_unlocked
 	_prog_lbl.text = "%d / %d" % [done_ach, cur_req] if cur_req > 0 else "已就绪"
 	_prog_lbl.add_theme_color_override("font_color",
-		Color(0.56, 0.96, 0.72) if cur_unlocked else Color(0.84, 0.92, 1.0))
+		DeepSeaTheme.COL_TITLE_JADE if cur_unlocked else DeepSeaTheme.COL_TEXT_BONE)
 
 	if not cur_unlocked:
 		_equip_btn.disabled = true
@@ -657,6 +656,7 @@ func refresh() -> void:
 		_equip_btn.disabled = false
 		_equip_btn.text = "换上这套出战"
 		DeepSeaTheme.apply_pixel_button(_equip_btn, "amber", 14.0, 6.0)
+	DeepSeaTheme.style_button_font(_equip_btn, 18, false, true)
 
 
 func _on_equip_pressed() -> void:

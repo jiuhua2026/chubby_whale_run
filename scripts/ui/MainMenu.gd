@@ -102,7 +102,7 @@ func _ready() -> void:
 
 	# 标题 28px：**必须缩短字数**，否则放不下 —— 列宽 236、实际可用只有 196（左边是她帽檐 x≤1015）。
 	# 实测：`深海鲸鱼娘 · 跑酷`(8字) 24px 正好 196px 到顶；`鲸鱼娘 · 跑酷`(6字) 28px 只要 170px ✓
-	var title := _mk_label("鲸鱼娘 · 跑酷", 28, Color(0.80, 0.92, 1.0), 4)
+	var title := _mk_label("鲸鱼娘 · 跑酷", 30, DeepSeaTheme.COL_TITLE_JADE, 2, false, 2)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(title)
 
@@ -119,13 +119,13 @@ func _ready() -> void:
 		vb.add_child(group)
 		_groups.append(group)
 
-		var row := _mk_label("", 26, Color(0.70, 0.80, 0.90), 4)
+		var row := _mk_label("", 24, DeepSeaTheme.COL_TEXT_BONE, 2, false, 2)
 		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE     # 事件交给 group
 		group.add_child(row)
 		_rows.append(row)
 
-		var d := _mk_label(OPTIONS[i]["desc"], 14, Color(0.74, 0.85, 0.96), 2)
+		var d := _mk_label(OPTIONS[i]["desc"], 13, DeepSeaTheme.COL_TEXT_BONE, 2, false, 2)
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		group.add_child(d)
@@ -199,13 +199,10 @@ func _ready() -> void:
 
 
 ## `outline` 要跟着字号走：46px 时用 6 好看，24px 用 6 会糊成一坨。
-func _mk_label(text: String, size: int, col: Color, outline: int = 3) -> Label:
+func _mk_label(text: String, size: int, col: Color, outline: int = 2, wide: bool = false, shadow_y: int = 2) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.03, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", outline)
+	DeepSeaTheme.apply_text_style(l, size, col, outline, shadow_y, wide)
 	return l
 
 
@@ -274,7 +271,7 @@ func _refresh() -> void:
 		# 未选中用全角空格占位，两行右缘才对得齐。
 		_rows[i].text = ("▶  " if on else "　  ") + "%d  %s" % [i + 1, OPTIONS[i]["title"]]
 		_rows[i].add_theme_color_override("font_color",
-			Color(1.0, 0.86, 0.50) if on else Color(0.68, 0.80, 0.90))
+			DeepSeaTheme.COL_ACCENT_GOLD if on else DeepSeaTheme.COL_TEXT_BONE)
 
 
 func _on_ready_started() -> void:
@@ -343,7 +340,7 @@ func _build_mode_picker() -> void:
 	hdr.custom_minimum_size = Vector2(0, 32)
 	vb.add_child(hdr)
 
-	var ttl := DeepSeaTheme.make_label("选择出航海域", 24, Color(1.0, 0.90, 0.56), 4)
+	var ttl := DeepSeaTheme.make_label("选择出航海域", 24, DeepSeaTheme.COL_TITLE_JADE, 0, false, 2)
 	ttl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ttl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -357,7 +354,6 @@ func _build_mode_picker() -> void:
 	btn_close.offset_left = -28
 	btn_close.offset_top = 2
 	btn_close.offset_bottom = 30
-	btn_close.add_theme_font_size_override("font_size", 15)
 	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
 	btn_close.pressed.connect(func(): _mode_picker.visible = false)
 	hdr.add_child(btn_close)
@@ -369,7 +365,7 @@ func _build_mode_picker() -> void:
 	buff_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 12.0, 6.0))
 	vb.add_child(buff_slot)
 
-	_mode_buff_lbl = DeepSeaTheme.make_label("", 13, Color(1.0, 0.88, 0.44), 2)
+	_mode_buff_lbl = DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_ACCENT_GOLD, 0, false, 1)
 	_mode_buff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	buff_slot.add_child(_mode_buff_lbl)
 
@@ -379,7 +375,7 @@ func _build_mode_picker() -> void:
 			"desc": "采集海带/紫菜/海藻，黑鲸娘常态追击",
 			"badge": "标准出航",
 			"icon": "res://sprites/fx/bubble.png",
-			"tag_col": Color(0.62, 0.92, 1.0),
+			"tag_col": DeepSeaTheme.COL_TITLE_JADE,
 			"mode": GameState.Mode.NORMAL,
 		},
 		{
@@ -387,7 +383,7 @@ func _build_mode_picker() -> void:
 			"desc": "黑鲸娘红转黑狂暴弹幕，击破掉落星光藻",
 			"badge": "+20% 得分",
 			"icon": "res://sprites/ui/icon_warn_chase.png",
-			"tag_col": Color(1.0, 0.86, 0.42),
+			"tag_col": DeepSeaTheme.COL_ACCENT_GOLD,
 			"mode": GameState.Mode.HARD,
 		},
 	]
@@ -416,7 +412,7 @@ func _build_mode_picker() -> void:
 		rhb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row_pc.add_child(rhb)
 
-		var key_cap := DeepSeaTheme.make_keycap(str(mi + 1), mi == 1, 13)
+		var key_cap := DeepSeaTheme.make_keycap(str(mi + 1), mi == 1, 12)
 		key_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		rhb.add_child(key_cap)
 
@@ -437,10 +433,10 @@ func _build_mode_picker() -> void:
 		rvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rhb.add_child(rvb)
 
-		var rttl := DeepSeaTheme.make_label(String(item["title"]), 19, Color(0.96, 0.98, 1.0), 3)
+		var rttl := DeepSeaTheme.make_label(String(item["title"]), 20, DeepSeaTheme.COL_TEXT_BONE, 0, false, 2)
 		rttl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.add_child(rttl)
-		var rdsc := DeepSeaTheme.make_label(String(item["desc"]), 13, Color(0.74, 0.88, 0.96), 2)
+		var rdsc := DeepSeaTheme.make_label(String(item["desc"]), 13, DeepSeaTheme.COL_TEXT_MUTED, 0, false, 1)
 		rdsc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rvb.add_child(rdsc)
 
@@ -450,7 +446,7 @@ func _build_mode_picker() -> void:
 		b_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b_pill.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 8.0, 3.0))
 		rhb.add_child(b_pill)
-		var blbl := DeepSeaTheme.make_label(String(item["badge"]), 12, item["tag_col"], 2)
+		var blbl := DeepSeaTheme.make_label(String(item["badge"]), 12, item["tag_col"], 0, false, 1)
 		blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b_pill.add_child(blbl)
 

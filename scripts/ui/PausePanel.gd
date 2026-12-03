@@ -89,7 +89,7 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	panel.add_child(vb)
 
-	var title := DeepSeaTheme.make_label("深海航行暂停", 24, Color(1.0, 0.90, 0.56), 4)
+	var title := DeepSeaTheme.make_label("深海航行暂停", 26, DeepSeaTheme.COL_TITLE_JADE, 0, false, 2)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 
@@ -100,7 +100,7 @@ func _ready() -> void:
 	info_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 12.0, 6.0))
 	vb.add_child(info_slot)
 
-	_lbl_info = DeepSeaTheme.make_label("", 14, Color(0.74, 0.90, 1.0), 2)
+	_lbl_info = DeepSeaTheme.make_label("", 14, DeepSeaTheme.COL_TEXT_BONE, 0, false, 1)
 	_lbl_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_slot.add_child(_lbl_info)
 	vb.add_child(_spacer(4))
@@ -121,7 +121,7 @@ func _ready() -> void:
 		group.add_theme_constant_override("separation", 4)
 		card.add_child(group)
 
-		var mark := _mk("", 20, Color(1.0, 0.88, 0.52), 3)
+		var mark := _mk("", 20, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 		mark.custom_minimum_size = Vector2(24, 0)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -129,7 +129,7 @@ func _ready() -> void:
 		group.add_child(mark)
 		_marks.append(mark)
 
-		var row := _mk("", 20, Color(0.82, 0.90, 0.98), 3)
+		var row := _mk("", 20, DeepSeaTheme.COL_TEXT_BONE, 0)
 		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -281,18 +281,12 @@ func _refresh() -> void:
 		_marks[i].text = "▶" if on else ""
 		_rows[i].text = OPTIONS[i]
 		_rows[i].add_theme_color_override("font_color",
-			Color(1.0, 0.90, 0.56) if on else Color(0.80, 0.88, 0.96))
+			DeepSeaTheme.COL_ACCENT_GOLD if on else DeepSeaTheme.COL_TEXT_BONE)
 
 
 # ---------------------------------------------------------------- 小工具
-func _mk(text: String, size: int, col: Color, outline: int = 3) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.03, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", outline)
-	return l
+func _mk(text: String, size: int, col: Color, outline: int = 0) -> Label:
+	return DeepSeaTheme.make_label(text, size, col, outline, true, 2)
 
 
 func _spacer(h: int) -> Control:

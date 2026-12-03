@@ -47,10 +47,10 @@ func _ready() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.visible = false
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.085, 0.145, 0.94)
-	sb.border_color = Color(0.95, 0.80, 0.38, 0.92)
+	sb.bg_color = Color(0.04, 0.09, 0.11, 0.96)
+	sb.border_color = DeepSeaTheme.COL_ACCENT_GOLD
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 18
 	sb.content_margin_right = 18
 	sb.content_margin_top = 10
@@ -59,15 +59,15 @@ func _ready() -> void:
 	_holder.add_child(_card)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(vb)
 
-	_title_lbl = _mk("", 17, Color(1.0, 0.88, 0.48), 3)
+	_title_lbl = _mk("", 22, DeepSeaTheme.COL_ACCENT_GOLD, 0, false)
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_title_lbl)
 
-	_sub_lbl = _mk("", 13, Color(0.84, 0.94, 1.0), 2)
+	_sub_lbl = _mk("", 13, DeepSeaTheme.COL_TEXT_BONE, 0, false)
 	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_sub_lbl)
 
@@ -122,11 +122,5 @@ func pending_count() -> int:
 	return _queue.size()
 
 
-func _mk(text: String, size: int, col: Color, outline: int = 3) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.03, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", outline)
-	return l
+func _mk(text: String, size: int, col: Color, outline: int = 0, wide: bool = false) -> Label:
+	return DeepSeaTheme.make_label(text, size, col, outline, wide, 2)

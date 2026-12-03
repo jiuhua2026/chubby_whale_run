@@ -442,13 +442,9 @@ func _ready() -> void:
 
 ## 代码注册输入映射，缺哪个补哪个，不覆盖用户已有配置。
 func _register_inputs() -> void:
-	# 游戏操作键：**只有三个** —— 上（跳）/ 下（滑）/ 空格（冲刺）。
-	#
-	# 这里用 _set_action 强制覆盖，而不是像下面那些那样"只补不禁"：
-	#   旧的「空格 / W / J 也能跳」必须被**真的移除**，否则空格会同时挂在
-	#   jump 和 dash 两个 action 上，满格时按空格到底算跳还是算冲刺就说不清了。
-	_set_action("jump", [KEY_UP])
-	_set_action("slide", [KEY_DOWN])
+	# 游戏操作键：支持 ↑/↓ 或 W/S（跳/滑）+ Space（冲刺）。
+	_set_action("jump", [KEY_UP, KEY_W])
+	_set_action("slide", [KEY_DOWN, KEY_S])
 	_set_action("dash", [KEY_SPACE])
 	_ensure_action("restart", [KEY_R])
 	_ensure_action("debug_toggle", [KEY_F3])

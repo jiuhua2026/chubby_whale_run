@@ -143,7 +143,7 @@ func _ready() -> void:
 	hdr.custom_minimum_size = Vector2(0, 34)
 	vb.add_child(hdr)
 
-	var title := DeepSeaTheme.make_label("船舱设置", 24, Color(1.0, 0.90, 0.56), 4)
+	var title := DeepSeaTheme.make_label("船舱设置", 26, DeepSeaTheme.COL_TITLE_JADE, 0, false, 2)
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -157,7 +157,6 @@ func _ready() -> void:
 	btn_close.offset_left = -30
 	btn_close.offset_top = 2
 	btn_close.offset_bottom = 30
-	btn_close.add_theme_font_size_override("font_size", 16)
 	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
 	btn_close.pressed.connect(close)
 	hdr.add_child(btn_close)
@@ -181,12 +180,12 @@ func _ready() -> void:
 			vb.add_child(dummy_card)
 			_row_cards.append(dummy_card)
 
-			var nm_a := DeepSeaTheme.make_label(_rows[i]["name"], 15, Color(0.84, 0.92, 1.0), 3)
+			var nm_a := DeepSeaTheme.make_label(_rows[i]["name"], 13, DeepSeaTheme.COL_TEXT_BONE, 0)
 			nm_a.visible = false
 			dummy_card.add_child(nm_a)
 			_names.append(nm_a)
 
-			var val_a := DeepSeaTheme.make_label("", 15, Color(1.0, 0.92, 0.68), 3)
+			var val_a := DeepSeaTheme.make_label("", 13, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 			val_a.visible = false
 			dummy_card.add_child(val_a)
 			_values.append(val_a)
@@ -194,8 +193,8 @@ func _ready() -> void:
 			var abtn := Button.new()
 			abtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			abtn.custom_minimum_size = Vector2(0, 40)
-			abtn.add_theme_font_size_override("font_size", 15)
 			DeepSeaTheme.apply_pixel_button(abtn, "aqua" if row_id == "achievements" else "slate", 12.0, 6.0)
+			DeepSeaTheme.style_button_font(abtn, 14, false)
 			abtn.mouse_entered.connect(_on_hover.bind(i))
 			abtn.pressed.connect(_adjust.bind(i, 1))
 			action_hb.add_child(abtn)
@@ -216,7 +215,7 @@ func _ready() -> void:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(hb)
 
-		var nm := DeepSeaTheme.make_label(_rows[i]["name"], 17, Color(0.80, 0.90, 0.98), 3)
+		var nm := DeepSeaTheme.make_label(_rows[i]["name"], 20, DeepSeaTheme.COL_TEXT_BONE, 0, false, 2)
 		nm.custom_minimum_size = Vector2(118, 0)
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,7 +231,6 @@ func _ready() -> void:
 			var b_minus := Button.new()
 			b_minus.text = "−"
 			b_minus.custom_minimum_size = Vector2(28, 28)
-			b_minus.add_theme_font_size_override("font_size", 15)
 			DeepSeaTheme.apply_pixel_button(b_minus, "slate", 4.0, 2.0)
 			b_minus.pressed.connect(_on_step_btn.bind(i, -1))
 			hb.add_child(b_minus)
@@ -247,12 +245,11 @@ func _ready() -> void:
 			var b_plus := Button.new()
 			b_plus.text = "+"
 			b_plus.custom_minimum_size = Vector2(28, 28)
-			b_plus.add_theme_font_size_override("font_size", 15)
 			DeepSeaTheme.apply_pixel_button(b_plus, "slate", 4.0, 2.0)
 			b_plus.pressed.connect(_on_step_btn.bind(i, 1))
 			hb.add_child(b_plus)
 
-			var val := DeepSeaTheme.make_label("80%", 16, Color(0.94, 0.98, 1.0), 3)
+			var val := DeepSeaTheme.make_label("80%", 14, DeepSeaTheme.COL_TEXT_BONE, 0, false, 2)
 			val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			val.custom_minimum_size = Vector2(52, 0)
@@ -266,14 +263,13 @@ func _ready() -> void:
 				var sb_btn := Button.new()
 				sb_btn.text = String(seg_labels[si])
 				sb_btn.custom_minimum_size = Vector2(72 if row_id == "shake" else 108, 30)
-				sb_btn.add_theme_font_size_override("font_size", 14)
 				DeepSeaTheme.apply_pixel_button(sb_btn, "slate", 8.0, 3.0)
 				sb_btn.pressed.connect(_on_seg_clicked.bind(i, row_id, si))
 				hb.add_child(sb_btn)
 				seg_arr.append(sb_btn)
 			_seg_btns[row_id] = seg_arr
 
-			var val_hid := DeepSeaTheme.make_label("", 14, Color(0.94, 0.98, 1.0), 2)
+			var val_hid := DeepSeaTheme.make_label("", 12, DeepSeaTheme.COL_TEXT_BONE, 0)
 			val_hid.visible = false
 			hb.add_child(val_hid)
 			_values.append(val_hid)
@@ -429,9 +425,9 @@ func _refresh() -> void:
 		var on := i == _sel
 		_row_cards[i].add_theme_stylebox_override("panel", _sb_row_sel if on else _sb_row_norm)
 		_names[i].add_theme_color_override("font_color",
-			Color(1.0, 0.90, 0.56) if on else Color(0.78, 0.88, 0.97))
+			DeepSeaTheme.COL_ACCENT_GOLD if on else DeepSeaTheme.COL_TEXT_BONE)
 		_values[i].add_theme_color_override("font_color",
-			Color(1.0, 0.94, 0.72) if on else Color(0.86, 0.94, 1.0))
+			DeepSeaTheme.COL_TEXT_BRIGHT if on else DeepSeaTheme.COL_TEXT_BONE)
 		_values[i].text = _value_text(rid)
 
 		if _pip_bars.has(rid):

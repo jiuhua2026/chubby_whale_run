@@ -200,7 +200,7 @@ func open() -> void:
 	_summary_modal.visible = false
 	_crew_pose = "welcome"
 	_crew_pose_t = 0.0
-	_crew_speech.text = "欢迎光临鲸堡小店！点左下角下锅，或按 1~6 快速备餐~"
+	_crew_speech.text = "欢迎光临鲸堡小店！点左下角或按 1~6 下锅备餐~"
 	visible = true
 	_fit()
 	_refresh_ui()
@@ -245,17 +245,12 @@ func _tex(path: String) -> Texture2D:
 
 
 # ---------------------------------------------------------------- UI 构建
-func _mk_lbl(txt: String, sz: int, col: Color, outline: int = 3) -> Label:
-	var l := Label.new()
-	l.text = txt
-	l.add_theme_font_size_override("font_size", sz)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.04, 0.94))
-	l.add_theme_constant_override("outline_size", outline)
-	return l
+func _mk_lbl(txt: String, sz: int, col: Color, outline: int = 0, wide: bool = false) -> Label:
+	var clamped_ol := mini(outline, 1) if outline > 0 else 0
+	return DeepSeaTheme.make_label(txt, sz, col, clamped_ol, wide, 1 if sz <= 16 else 2)
 
 
-func _mk_panel_sb(bg: Color, border: Color, bw: int = 2, r: int = 10, pad_h: int = 10, pad_v: int = 8) -> StyleBoxFlat:
+func _mk_panel_sb(bg: Color, border: Color, bw: int = 2, r: int = 0, pad_h: int = 10, pad_v: int = 8) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
@@ -268,16 +263,16 @@ func _mk_panel_sb(bg: Color, border: Color, bw: int = 2, r: int = 10, pad_h: int
 	return sb
 
 
-func _mk_pill_btn(txt: String, bg: Color, border: Color, font_sz: int = 14) -> Button:
+func _mk_pill_btn(txt: String, bg: Color, border: Color, font_sz: int = 12) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_font_size_override("font_size", font_sz)
-	b.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
-	var sb_n := _mk_panel_sb(bg, border, 2, 8, 12, 5)
-	var sb_h := _mk_panel_sb(bg.lightened(0.14), border.lightened(0.18), 2, 8, 12, 5)
-	var sb_p := _mk_panel_sb(bg.darkened(0.16), border, 2, 8, 12, 5)
-	var sb_d := _mk_panel_sb(Color(0.14, 0.16, 0.20, 0.72), Color(0.28, 0.32, 0.38, 0.5), 1, 8, 12, 5)
+	DeepSeaTheme.style_button_font(b, font_sz, true)
+	b.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
+	var sb_n := _mk_panel_sb(bg, border, 2, 0, 12, 5)
+	var sb_h := _mk_panel_sb(bg.lightened(0.14), border.lightened(0.18), 2, 0, 12, 5)
+	var sb_p := _mk_panel_sb(bg.darkened(0.16), border, 2, 0, 12, 5)
+	var sb_d := _mk_panel_sb(Color(0.10, 0.14, 0.16, 0.72), Color(0.22, 0.30, 0.32, 0.5), 1, 0, 12, 5)
 	b.add_theme_stylebox_override("normal", sb_n)
 	b.add_theme_stylebox_override("hover", sb_h)
 	b.add_theme_stylebox_override("pressed", sb_p)
@@ -333,14 +328,14 @@ func _build_ui() -> void:
 	top_row.add_theme_constant_override("separation", 8)
 	top_bar.add_child(top_row)
 
-	var brand := _mk_lbl("深海鲸堡小店", 19, Color(1.0, 0.90, 0.56), 4)
+	var brand := _mk_lbl("深海鲸堡小店", 22, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	top_row.add_child(brand)
 
 	var decor_chip := PanelContainer.new()
 	decor_chip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	decor_chip.add_theme_stylebox_override("panel", DeepSeaTheme.tray_slot_box("normal", 8.0, 2.0))
 	top_row.add_child(decor_chip)
-	_lbl_decor_badge = _mk_lbl("初创木摊", 12, Color(1.0, 0.86, 0.56), 2)
+	_lbl_decor_badge = _mk_lbl("初创木摊", 12, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 	decor_chip.add_child(_lbl_decor_badge)
 
 	var coin_chip := PanelContainer.new()
@@ -357,7 +352,7 @@ func _build_ui() -> void:
 	coin_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	coin_hb.add_child(coin_ic)
-	_lbl_coins = _mk_lbl("0", 15, Color(1.0, 0.92, 0.48), 3)
+	_lbl_coins = _mk_lbl("0", 18, DeepSeaTheme.COL_ACCENT_GOLD, 0, false)
 	coin_hb.add_child(_lbl_coins)
 
 	var status_slot := PanelContainer.new()
@@ -366,7 +361,7 @@ func _build_ui() -> void:
 	status_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 10.0, 2.0))
 	top_row.add_child(status_slot)
 
-	_lbl_shift_status = _mk_lbl("备餐休整中 · 可自由研发/吃Buff或开店营业", 13, Color(0.90, 0.94, 0.98), 2)
+	_lbl_shift_status = _mk_lbl("备餐中 · 点菜下锅或试吃Buff出海！", 13, DeepSeaTheme.COL_TEXT_BONE, 0)
 	_lbl_shift_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_shift_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	status_slot.add_child(_lbl_shift_status)
@@ -375,13 +370,13 @@ func _build_ui() -> void:
 	buff_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	buff_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 8.0, 2.0))
 	top_row.add_child(buff_slot)
-	_lbl_buff_pill = _mk_lbl("出航Buff：无", 12, Color(0.68, 0.95, 0.84), 2)
+	_lbl_buff_pill = _mk_lbl("出航Buff：无", 12, DeepSeaTheme.COL_TITLE_JADE, 0)
 	buff_slot.add_child(_lbl_buff_pill)
 
 	_crew_skin_btn = Button.new()
 	_crew_skin_btn.text = "店长：制服"
-	_crew_skin_btn.add_theme_font_size_override("font_size", 12)
-	DeepSeaTheme.apply_pixel_button(_crew_skin_btn, "slate", 10.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(_crew_skin_btn, "slate", 8.0, 4.0)
+	DeepSeaTheme.style_button_font(_crew_skin_btn, 13, false)
 	_crew_skin_btn.pressed.connect(func():
 		_use_crew_uniform = not _use_crew_uniform
 		AudioManager.play_sfx("ui_move", -2.0)
@@ -391,15 +386,15 @@ func _build_ui() -> void:
 
 	_btn_shift = Button.new()
 	_btn_shift.text = "开始 1:00 营业"
-	_btn_shift.add_theme_font_size_override("font_size", 13)
-	DeepSeaTheme.apply_pixel_button(_btn_shift, "jade", 12.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(_btn_shift, "jade", 10.0, 4.0)
+	DeepSeaTheme.style_button_font(_btn_shift, 13, false)
 	_btn_shift.pressed.connect(_on_toggle_shift)
 	top_row.add_child(_btn_shift)
 
 	_btn_upgrade = Button.new()
 	_btn_upgrade.text = "店铺升级"
-	_btn_upgrade.add_theme_font_size_override("font_size", 13)
-	DeepSeaTheme.apply_pixel_button(_btn_upgrade, "slate", 12.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(_btn_upgrade, "slate", 10.0, 4.0)
+	DeepSeaTheme.style_button_font(_btn_upgrade, 13, false)
 	_btn_upgrade.pressed.connect(func():
 		_refresh_upgrades_modal()
 		_upgrade_modal.visible = not _upgrade_modal.visible
@@ -409,15 +404,15 @@ func _build_ui() -> void:
 
 	_btn_go_run = Button.new()
 	_btn_go_run.text = "出海奔跑 ▶"
-	_btn_go_run.add_theme_font_size_override("font_size", 13)
-	DeepSeaTheme.apply_pixel_button(_btn_go_run, "aqua", 12.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(_btn_go_run, "aqua", 10.0, 4.0)
+	DeepSeaTheme.style_button_font(_btn_go_run, 13, false)
 	_btn_go_run.pressed.connect(_on_start_run_pressed)
 	top_row.add_child(_btn_go_run)
 
 	var btn_close := Button.new()
 	btn_close.text = "返回 ESC"
-	btn_close.add_theme_font_size_override("font_size", 12)
-	DeepSeaTheme.apply_pixel_button(btn_close, "crimson", 10.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(btn_close, "crimson", 8.0, 4.0)
+	DeepSeaTheme.style_button_font(btn_close, 13, false)
 	btn_close.pressed.connect(close)
 	top_row.add_child(btn_close)
 
@@ -486,15 +481,15 @@ func _build_ui() -> void:
 	# 吧台正面木板上的紧凑招牌字幕条（木框铭牌）
 	var speech_wrap := PanelContainer.new()
 	speech_wrap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	speech_wrap.position = Vector2(392, 404)
-	speech_wrap.size = Vector2(290, 36)
+	speech_wrap.position = Vector2(356, 404)
+	speech_wrap.size = Vector2(362, 36)
+	speech_wrap.custom_minimum_size = Vector2(362, 36)
 	speech_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	speech_wrap.add_theme_stylebox_override("panel", DeepSeaTheme.tray_slot_box("normal", 10.0, 4.0))
 	stage.add_child(speech_wrap)
-	_crew_speech = _mk_lbl("", 11, Color(1.0, 0.94, 0.80), 2)
+	_crew_speech = _mk_lbl("", 12, DeepSeaTheme.COL_TEXT_BONE, 0)
 	_crew_speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crew_speech.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_crew_speech.clip_text = true
 	speech_wrap.add_child(_crew_speech)
 
 	# 3 个顾客交互点击区 + 头顶紧凑点餐气泡（悬浮在所有家具前景之上，不遮挡风景与菜单牌）
@@ -544,12 +539,12 @@ func _build_ui() -> void:
 		var top_r := HBoxContainer.new()
 		top_r.add_theme_constant_override("separation", 4)
 		bvb.add_child(top_r)
-		var c_nm := _mk_lbl("", 12, Color(1.0, 0.90, 0.56), 3)
+		var c_nm := _mk_lbl("", 13, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 		c_nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top_r.add_child(c_nm)
 		_cust_name_lbls.append(c_nm)
 
-		var sh_lbl := _mk_lbl("[%s]上菜" % key_tags[i], 11, Color(0.58, 0.98, 0.82), 2)
+		var sh_lbl := _mk_lbl("[%s]上菜" % key_tags[i], 12, DeepSeaTheme.COL_TITLE_JADE, 0)
 		top_r.add_child(sh_lbl)
 		_cust_serve_hints.append(sh_lbl)
 
@@ -631,7 +626,7 @@ func _build_ui() -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		chip.add_child(pic)
-		var pl := _mk_lbl("0", 13, Color(0.76, 0.96, 0.86), 2)
+		var pl := _mk_lbl("0", 13, DeepSeaTheme.COL_TITLE_JADE, 0)
 		chip.add_child(pl)
 		_plant_count_lbls[pk] = pl
 
@@ -672,7 +667,7 @@ func _build_ui() -> void:
 		top_d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dvb.add_child(top_d)
 
-		var key_lbl := _mk_lbl("[%d]" % [i + 1], 10, Color(0.68, 0.88, 0.98), 2)
+		var key_lbl := _mk_lbl("[%d]" % [i + 1], 11, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_d.add_child(key_lbl)
 
@@ -685,17 +680,17 @@ func _build_ui() -> void:
 		dic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_d.add_child(dic)
 
-		var p_lbl := _mk_lbl("%d币" % int(d["price"]), 12, Color(1.0, 0.88, 0.40), 2)
+		var p_lbl := _mk_lbl("%d币" % int(d["price"]), 13, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 		p_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_d.add_child(p_lbl)
 
-		var nm_l := _mk_lbl(String(d["name"]), 11, Color(0.95, 0.97, 1.0), 2)
+		var nm_l := _mk_lbl(String(d["name"]), 13, DeepSeaTheme.COL_TEXT_BONE, 0)
 		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm_l.clip_text = true
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dvb.add_child(nm_l)
 
-		var cost_l := _mk_lbl(ShopCatalog.format_cost(d["cost"]), 10, Color(0.72, 0.90, 0.80), 2)
+		var cost_l := _mk_lbl(ShopCatalog.format_cost(d["cost"]), 11, DeepSeaTheme.COL_TITLE_JADE, 0)
 		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cost_l.clip_text = true
 		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -737,7 +732,7 @@ func _build_ui() -> void:
 	right_vb.add_theme_constant_override("separation", 5)
 	right_box.add_child(right_vb)
 
-	var rt_hdr := _mk_lbl("出餐托盘（QWE 递餐 · 或试吃带 Buff 出海）", 12, Color(1.0, 0.90, 0.62), 2)
+	var rt_hdr := _mk_lbl("出餐托盘（QWE 递餐 · 或试吃带 Buff 出海）", 12, DeepSeaTheme.COL_ACCENT_GOLD, 0)
 	rt_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right_vb.add_child(rt_hdr)
 
@@ -820,7 +815,7 @@ func _build_ui() -> void:
 		inner.add_child(c_ic)
 		_tray_crisp_icons.append(c_ic)
 
-		var t_nm := _mk_lbl("空托盘", 11, Color(0.86, 0.84, 0.80), 2)
+		var t_nm := _mk_lbl("空托盘", 12, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		t_nm.anchor_left = 0.0
 		t_nm.anchor_right = 1.0
 		t_nm.anchor_top = 1.0
@@ -835,15 +830,15 @@ func _build_ui() -> void:
 
 		var eat_b := Button.new()
 		eat_b.text = "试吃Buff"
-		eat_b.add_theme_font_size_override("font_size", 11)
 		eat_b.custom_minimum_size = Vector2(0, 26)
 		DeepSeaTheme.apply_pixel_button(eat_b, "aqua", 6.0, 2.0)
+		DeepSeaTheme.style_button_font(eat_b, 12, false)
 		eat_b.pressed.connect(_on_eat_tray_buff.bind(ti))
 		slot_vb.add_child(eat_b)
 		_tray_eat_btns.append(eat_b)
 
 	# 提示条（操作反馈）
-	_toast_lbl = _mk_lbl("", 14, Color(1.0, 0.92, 0.45), 3)
+	_toast_lbl = _mk_lbl("", 14, DeepSeaTheme.COL_ACCENT_GOLD, 1, false)
 	_toast_lbl.position = Vector2(380, 62)
 	_toast_lbl.size = Vector2(520, 28)
 	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -873,7 +868,7 @@ func _build_station_card(st_id: String, title_txt: String, sub_txt: String, slot
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 
-	var ttl := _mk_lbl(title_txt, 13, Color(0.68, 0.95, 1.0), 2)
+	var ttl := _mk_lbl(title_txt, 14, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ttl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(ttl)
@@ -898,7 +893,7 @@ func _build_station_card(st_id: String, title_txt: String, sub_txt: String, slot
 		vb.add_child(bar)
 		bars.append(bar)
 
-	var hint := _mk_lbl(sub_txt, 11, Color(0.88, 0.92, 0.96), 2)
+	var hint := _mk_lbl(sub_txt, 11, DeepSeaTheme.COL_TEXT_MUTED, 0)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.clip_text = true
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -970,7 +965,7 @@ func _build_upgrade_modal() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	pc.add_child(vb)
 
-	var t := _mk_lbl("深海鲸堡 · 设施与保鲜兜升级", 22, Color(1.0, 0.90, 0.56), 4)
+	var t := _mk_lbl("深海鲸堡 · 设施与保鲜兜升级", 24, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	vb.add_child(DeepSeaTheme.make_divider())
@@ -988,14 +983,13 @@ func _build_upgrade_modal() -> void:
 		var info_vb := VBoxContainer.new()
 		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(info_vb)
-		var nm_l := _mk_lbl(String(upg["name"]), 16, Color(0.88, 0.96, 1.0), 3)
+		var nm_l := _mk_lbl(String(upg["name"]), 18, DeepSeaTheme.COL_TEXT_BONE, 0, false)
 		info_vb.add_child(nm_l)
-		var desc_l := _mk_lbl("", 13, Color(0.74, 0.88, 0.96), 2)
+		var desc_l := _mk_lbl("", 13, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		info_vb.add_child(desc_l)
 
 		var btn := Button.new()
 		btn.text = "升级"
-		btn.add_theme_font_size_override("font_size", 14)
 		btn.custom_minimum_size = Vector2(146, 40)
 		DeepSeaTheme.apply_pixel_button(btn, "jade", 12.0, 5.0)
 		var tid := String(upg["id"])
@@ -1012,7 +1006,6 @@ func _build_upgrade_modal() -> void:
 
 	var close_b := Button.new()
 	close_b.text = "返回柜台"
-	close_b.add_theme_font_size_override("font_size", 14)
 	close_b.custom_minimum_size = Vector2(132, 36)
 	DeepSeaTheme.apply_pixel_button(close_b, "slate", 12.0, 5.0)
 	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1046,7 +1039,7 @@ func _build_summary_modal() -> void:
 	vb.add_theme_constant_override("separation", 12)
 	pc.add_child(vb)
 
-	var ttl := _mk_lbl("本轮打烊结算", 24, Color(1.0, 0.90, 0.52), 4)
+	var ttl := _mk_lbl("本轮打烊结算", 24, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ttl)
 	vb.add_child(DeepSeaTheme.make_divider())
@@ -1056,7 +1049,7 @@ func _build_summary_modal() -> void:
 	sum_slot.add_theme_stylebox_override("panel", DeepSeaTheme.slot_box("recessed", 14.0, 12.0))
 	vb.add_child(sum_slot)
 
-	_summary_lbl = _mk_lbl("", 15, Color(0.88, 0.95, 1.0), 3)
+	_summary_lbl = _mk_lbl("", 14, DeepSeaTheme.COL_TEXT_BONE, 0, false)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sum_slot.add_child(_summary_lbl)
 
@@ -1067,7 +1060,6 @@ func _build_summary_modal() -> void:
 
 	var b_again := Button.new()
 	b_again.text = "再来 1:00 营业"
-	b_again.add_theme_font_size_override("font_size", 14)
 	DeepSeaTheme.apply_pixel_button(b_again, "jade", 12.0, 6.0)
 	b_again.pressed.connect(func():
 		_summary_modal.visible = false
@@ -1077,7 +1069,6 @@ func _build_summary_modal() -> void:
 
 	var b_upg := Button.new()
 	b_upg.text = "去升级设施"
-	b_upg.add_theme_font_size_override("font_size", 14)
 	DeepSeaTheme.apply_pixel_button(b_upg, "amber", 12.0, 6.0)
 	b_upg.pressed.connect(func():
 		_summary_modal.visible = false
@@ -1088,7 +1079,6 @@ func _build_summary_modal() -> void:
 
 	var b_run := Button.new()
 	b_run.text = "出海奔跑 ▶"
-	b_run.add_theme_font_size_override("font_size", 14)
 	DeepSeaTheme.apply_pixel_button(b_run, "aqua", 12.0, 6.0)
 	b_run.pressed.connect(func():
 		_summary_modal.visible = false
@@ -1098,7 +1088,6 @@ func _build_summary_modal() -> void:
 
 	var b_close := Button.new()
 	b_close.text = "先留店里"
-	b_close.add_theme_font_size_override("font_size", 14)
 	DeepSeaTheme.apply_pixel_button(b_close, "slate", 12.0, 6.0)
 	b_close.pressed.connect(func(): _summary_modal.visible = false)
 	hb.add_child(b_close)
@@ -1171,7 +1160,7 @@ func _process(delta: float) -> void:
 	@warning_ignore("integer_division")
 	var rem_min := rem_s / 60
 	var rem_sec := rem_s % 60
-	_lbl_shift_status.text = "营业中 %02d:%02d  ·  本轮 +%d 贝壳币  ·  金脆连击 ×%d" % [
+	_lbl_shift_status.text = "营业中 %02d:%02d · +%d 贝壳币 · 连击 ×%d" % [
 		rem_min, rem_sec, _shift_revenue, _shift_combo
 	]
 
@@ -1706,20 +1695,21 @@ func _refresh_ui() -> void:
 	_lbl_coins.text = "%d" % Progress.shell_coins
 
 	if not _shift_active:
-		_lbl_shift_status.text = "备餐休整中 · 点菜下锅或吃套餐Buff后直接出海！"
+		_lbl_shift_status.text = "备餐中 · 点菜下锅或试吃Buff出海！"
 		_btn_shift.text = "开始 1:00 营业"
-		DeepSeaTheme.apply_pixel_button(_btn_shift, "jade", 12.0, 4.0)
+		DeepSeaTheme.apply_pixel_button(_btn_shift, "jade", 10.0, 4.0)
 	else:
 		_btn_shift.text = "提前打烊"
-		DeepSeaTheme.apply_pixel_button(_btn_shift, "amber", 12.0, 4.0)
+		DeepSeaTheme.apply_pixel_button(_btn_shift, "amber", 10.0, 4.0)
+	DeepSeaTheme.style_button_font(_btn_shift, 13, false)
 
 	if Progress.active_meal_buff != "":
 		var bd := ShopCatalog.get_dish(Progress.active_meal_buff)
 		_lbl_buff_pill.text = "出航Buff：%s（%s）" % [String(bd.get("name", "")), String(bd.get("buff_name", ""))]
-		_lbl_buff_pill.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+		_lbl_buff_pill.add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 	else:
 		_lbl_buff_pill.text = "出航Buff：无"
-		_lbl_buff_pill.add_theme_color_override("font_color", Color(0.68, 0.84, 0.90))
+		_lbl_buff_pill.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 
 	# 原料角标
 	for pk: String in _plant_count_lbls.keys():
@@ -1731,7 +1721,7 @@ func _refresh_ui() -> void:
 		var can := Progress.has_ingredients(d["cost"])
 		_dish_btns[i].disabled = not can
 		_dish_cost_lbls[i].add_theme_color_override("font_color",
-			Color(0.72, 0.94, 0.80) if can else Color(0.92, 0.48, 0.46))
+			DeepSeaTheme.COL_TITLE_JADE if can else DeepSeaTheme.COL_TEXT_DANGER)
 
 	# 工位外观
 	var f_tex_key := "tex_1" if Progress.shop_fryer_lv >= 1 else "tex_0"
@@ -1774,7 +1764,8 @@ func _refresh_ui() -> void:
 			any_upg = true
 			break
 	_btn_upgrade.text = "★ 店铺升级" if any_upg else "店铺升级"
-	DeepSeaTheme.apply_pixel_button(_btn_upgrade, "amber" if any_upg else "slate", 12.0, 4.0)
+	DeepSeaTheme.apply_pixel_button(_btn_upgrade, "amber" if any_upg else "slate", 10.0, 4.0)
+	DeepSeaTheme.style_button_font(_btn_upgrade, 13, false)
 
 	_refresh_crew_visual()
 	_refresh_customers_ui()

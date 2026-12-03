@@ -210,27 +210,22 @@ static func _make_label(
 	txt: String,
 	size: int,
 	color: Color,
-	outline_px: int = 4,
-	shadow_px: int = 2
+	outline_px: int = 2,
+	shadow_px: int = 2,
+	wide: bool = false
 ) -> Label:
 	var l := Label.new()
 	l.text = txt
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 0.96))
-	l.add_theme_constant_override("outline_size", outline_px)
-	l.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.55))
-	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.add_theme_constant_override("shadow_offset_y", shadow_px)
+	DeepSeaTheme.apply_text_style(l, size, color, outline_px, shadow_px, wide)
 	return l
 
 
-static func _make_keycap(text: String, tex_keycap: Texture2D, font_px: int = 14) -> PanelContainer:
+static func _make_keycap(text: String, tex_keycap: Texture2D, font_px: int = 12) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var sb := _make_9slice(tex_keycap, 10.0, 10.0, 10.0, 12.0, 9.0, 3.0, 9.0, 6.0)
 	box.add_theme_stylebox_override("panel", sb)
-	var lbl := _make_label(text, font_px, Color(0.94, 0.97, 1.0), 3, 1)
+	var lbl := _make_label(text, font_px, DeepSeaTheme.COL_TEXT_BONE, 0, 1, true)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(lbl)
@@ -240,19 +235,18 @@ static func _make_keycap(text: String, tex_keycap: Texture2D, font_px: int = 14)
 static func _make_new_badge() -> PanelContainer:
 	var badge := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.98, 0.74, 0.18, 0.95)
-	sb.border_color = Color(0.18, 0.09, 0.02, 0.95)
+	sb.bg_color = DeepSeaTheme.COL_ACCENT_GOLD
+	sb.border_color = Color(0.08, 0.14, 0.14, 0.95)
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
 	badge.add_theme_stylebox_override("panel", sb)
 	var lbl := Label.new()
 	lbl.text = "NEW!"
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", Color(0.14, 0.07, 0.02))
+	DeepSeaTheme.apply_text_style(lbl, 10, Color(0.06, 0.10, 0.10), 0, 0, true)
 	badge.add_child(lbl)
 	badge.visible = false
 	return badge
@@ -287,13 +281,19 @@ func _fit_end_root() -> void:
 			_end_dim.set_position(Vector2.ZERO)
 			_end_dim.set_size(sz)
 		if _end_wrap != null:
-			var w := _end_wrap.custom_minimum_size.x
-			var h := _end_wrap.custom_minimum_size.y
+			var w := 548.0
+			var card_h := 240.0
+			if _end_card != null:
+				_end_card.custom_minimum_size = Vector2(w, 0.0)
+				_end_card.reset_size()
+				card_h = maxf(204.0, _end_card.get_combined_minimum_size().y)
+			var h := card_h + 22.0
+			_end_wrap.custom_minimum_size = Vector2(w, h)
 			_end_wrap.set_position(Vector2((sz.x - w) * 0.5, (sz.y - h) * 0.5 - 8.0))
 			_end_wrap.set_size(Vector2(w, h))
 			if _end_card != null:
 				_end_card.set_position(Vector2(0.0, 22.0))
-				_end_card.set_size(Vector2(w, h - 22.0))
+				_end_card.set_size(Vector2(w, card_h))
 			if _badge_cause != null:
 				_badge_cause.set_position(Vector2((w - 52.0) * 0.5, 0.0))
 				_badge_cause.set_size(Vector2(52.0, 44.0))
@@ -327,20 +327,20 @@ func _build() -> void:
 	var dist_pair := HBoxContainer.new()
 	dist_pair.add_theme_constant_override("separation", 7)
 	stats_row.add_child(dist_pair)
-	var lbl_dist_cap := _make_label("距离", 16, Color(0.68, 0.86, 0.98), 4, 1)
+	var lbl_dist_cap := _make_label("距离", 13, DeepSeaTheme.COL_TEXT_MUTED, 1, 1, false)
 	lbl_dist_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dist_pair.add_child(lbl_dist_cap)
-	_lbl_dist_val = _make_label("0 m", 26, Color(0.96, 0.98, 1.0), 5, 2)
+	_lbl_dist_val = _make_label("0 m", 24, DeepSeaTheme.COL_TEXT_BONE, 2, 2, false)
 	_lbl_dist_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dist_pair.add_child(_lbl_dist_val)
 
 	var score_pair := HBoxContainer.new()
 	score_pair.add_theme_constant_override("separation", 7)
 	stats_row.add_child(score_pair)
-	var lbl_score_cap := _make_label("得分", 16, Color(0.94, 0.80, 0.42), 4, 1)
+	var lbl_score_cap := _make_label("得分", 13, DeepSeaTheme.COL_ACCENT_GOLD, 1, 1, false)
 	lbl_score_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	score_pair.add_child(lbl_score_cap)
-	_lbl_score_val = _make_label("0", 26, Color(1.0, 0.86, 0.30), 5, 2)
+	_lbl_score_val = _make_label("0", 24, DeepSeaTheme.COL_ACCENT_GOLD, 2, 2, false)
 	_lbl_score_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	score_pair.add_child(_lbl_score_val)
 
@@ -360,24 +360,24 @@ func _build() -> void:
 	_badge_space.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	charge_row.add_child(_badge_space)
 
-	_lbl_charge_state = _make_label("冲刺中!", 15, Color(0.70, 0.98, 1.0), 4, 1)
+	_lbl_charge_state = _make_label("冲刺中!", 13, DeepSeaTheme.COL_TITLE_JADE, 1, 1, false)
 	_lbl_charge_state.visible = false
 	_lbl_charge_state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	charge_row.add_child(_lbl_charge_state)
 
-	_lbl_cooler = _make_label("保鲜箱  0 / 12", 13, Color(0.64, 0.92, 0.80), 3, 1)
+	_lbl_cooler = _make_label("保鲜箱  0 / 12", 13, DeepSeaTheme.COL_TITLE_JADE, 1, 1, false)
 	_hud_box.add_child(_lbl_cooler)
 
-	_lbl_drop_toast = _make_label("", 13, Color(1.0, 0.62, 0.42), 3, 1)
+	_lbl_drop_toast = _make_label("", 13, DeepSeaTheme.COL_ACCENT_GOLD, 1, 1, false)
 	_lbl_drop_toast.visible = false
 	_hud_box.add_child(_lbl_drop_toast)
 
-	_lbl_perf = _make_label("", 12, Color(0.68, 0.86, 0.72), 3, 1)
+	_lbl_perf = _make_label("", 12, DeepSeaTheme.COL_TEXT_MUTED, 1, 1, false)
 	_lbl_perf.visible = false
 	_hud_box.add_child(_lbl_perf)
 
 	# ── 2. 右上角无框模式标 + 沙盒热键说明 ────────────────────────────────────────
-	_lbl_mode = _make_label("正常模式", 16, Color(0.70, 0.85, 0.96, 0.84), 4, 1)
+	_lbl_mode = _make_label("正常模式", 13, DeepSeaTheme.COL_TEXT_BONE, 1, 1, false)
 	_lbl_mode.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_lbl_mode.offset_left = -220
 	_lbl_mode.offset_right = -22
@@ -386,7 +386,7 @@ func _build() -> void:
 	_lbl_mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_lbl_mode)
 
-	_lbl_test = _make_label("", 13, Color(0.75, 0.95, 0.85, 0.88), 3, 1)
+	_lbl_test = _make_label("", 13, DeepSeaTheme.COL_TEXT_BONE, 1, 1, false)
 	_lbl_test.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_lbl_test.offset_left = -520
 	_lbl_test.offset_right = -22
@@ -430,7 +430,7 @@ func _build() -> void:
 	_warn_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	warn_row.add_child(_warn_icon)
 
-	_lbl_warn = _make_label("", 21, Color(1.0, 0.92, 0.44), 5, 2)
+	_lbl_warn = _make_label("", 20, DeepSeaTheme.COL_ACCENT_GOLD, 2, 2, true)
 	_lbl_warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warn_row.add_child(_lbl_warn)
 
@@ -452,7 +452,7 @@ func _build() -> void:
 	_end_root.add_child(_end_dim)
 
 	_end_wrap = Control.new()
-	_end_wrap.custom_minimum_size = Vector2(548, 324)
+	_end_wrap.custom_minimum_size = Vector2(548, 0)
 	_end_root.add_child(_end_wrap)
 
 	_end_card = PanelContainer.new()
@@ -474,7 +474,7 @@ func _build() -> void:
 	vbox.add_theme_constant_override("separation", 14)
 	_end_card.add_child(vbox)
 
-	_lbl_title = _make_label("", 28, Color(1.0, 0.55, 0.45), 5, 2)
+	_lbl_title = _make_label("", 26, DeepSeaTheme.COL_TEXT_DANGER, 0, 2, false)
 	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_lbl_title)
 
@@ -497,11 +497,11 @@ func _build() -> void:
 	dist_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	slot_dist.add_child(dist_box)
 
-	var dist_cap := _make_label("本次距离", 14, Color(0.62, 0.82, 0.96), 3, 1)
+	var dist_cap := _make_label("本次距离", 13, DeepSeaTheme.COL_TEXT_MUTED, 0, 1, false)
 	dist_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dist_box.add_child(dist_cap)
 
-	_lbl_end_dist = _make_label("0 m", 30, Color(0.95, 0.98, 1.0), 5, 2)
+	_lbl_end_dist = _make_label("0 m", 32, DeepSeaTheme.COL_TEXT_BONE, 0, 2, false)
 	_lbl_end_dist.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dist_box.add_child(_lbl_end_dist)
 
@@ -509,7 +509,7 @@ func _build() -> void:
 	dist_best_row.add_theme_constant_override("separation", 6)
 	dist_best_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	dist_box.add_child(dist_best_row)
-	_lbl_end_dist_best = _make_label("最佳 0 m", 13, Color(0.56, 0.72, 0.86), 2, 1)
+	_lbl_end_dist_best = _make_label("最佳 0 m", 13, DeepSeaTheme.COL_TEXT_MUTED, 0, 1, false)
 	dist_best_row.add_child(_lbl_end_dist_best)
 	_badge_dist_new = _make_new_badge()
 	dist_best_row.add_child(_badge_dist_new)
@@ -528,11 +528,11 @@ func _build() -> void:
 	score_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	slot_score.add_child(score_box)
 
-	var score_cap := _make_label("本次得分", 14, Color(0.94, 0.80, 0.44), 3, 1)
+	var score_cap := _make_label("本次得分", 13, DeepSeaTheme.COL_ACCENT_GOLD, 0, 1, false)
 	score_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_box.add_child(score_cap)
 
-	_lbl_end_score = _make_label("0", 30, Color(1.0, 0.85, 0.30), 5, 2)
+	_lbl_end_score = _make_label("0", 32, DeepSeaTheme.COL_ACCENT_GOLD, 0, 2, false)
 	_lbl_end_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_box.add_child(_lbl_end_score)
 
@@ -540,12 +540,12 @@ func _build() -> void:
 	score_best_row.add_theme_constant_override("separation", 6)
 	score_best_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	score_box.add_child(score_best_row)
-	_lbl_end_score_best = _make_label("最佳 0", 13, Color(0.56, 0.72, 0.86), 2, 1)
+	_lbl_end_score_best = _make_label("最佳 0", 13, DeepSeaTheme.COL_TEXT_MUTED, 0, 1, false)
 	score_best_row.add_child(_lbl_end_score_best)
 	_badge_score_new = _make_new_badge()
 	score_best_row.add_child(_badge_score_new)
 
-	_lbl_end_note = _make_label("练习模式不计入最佳纪录", 13, Color(0.62, 0.78, 0.90), 2, 1)
+	_lbl_end_note = _make_label("练习模式不计入最佳纪录", 13, DeepSeaTheme.COL_TEXT_MUTED, 0, 1, false)
 	_lbl_end_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_end_note.visible = false
 	vbox.add_child(_lbl_end_note)
@@ -557,8 +557,8 @@ func _build() -> void:
 
 	var r_pair := HBoxContainer.new()
 	r_pair.add_theme_constant_override("separation", 8)
-	r_pair.add_child(_make_keycap("R", tex_keycap, 15))
-	r_pair.add_child(_make_label("重新开始", 16, Color(0.92, 0.96, 1.0), 3, 1))
+	r_pair.add_child(_make_keycap("R", tex_keycap, 13))
+	r_pair.add_child(_make_label("重新开始", 15, DeepSeaTheme.COL_TEXT_BONE, 0, 1, false))
 	hint_row.add_child(r_pair)
 
 	var b_pair := HBoxContainer.new()
@@ -569,14 +569,14 @@ func _build() -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			shop_requested.emit()
 	)
-	b_pair.add_child(_make_keycap("B", tex_keycap_cyan, 15))
-	b_pair.add_child(_make_label("鲸堡小店", 16, Color(0.62, 0.96, 1.0), 3, 1))
+	b_pair.add_child(_make_keycap("B", tex_keycap_cyan, 13))
+	b_pair.add_child(_make_label("鲸堡小店", 15, DeepSeaTheme.COL_TITLE_JADE, 0, 1, false))
 	hint_row.add_child(b_pair)
 
 	var esc_pair := HBoxContainer.new()
 	esc_pair.add_theme_constant_override("separation", 8)
-	esc_pair.add_child(_make_keycap("ESC", tex_keycap, 14))
-	esc_pair.add_child(_make_label("回主界面", 16, Color(0.92, 0.96, 1.0), 3, 1))
+	esc_pair.add_child(_make_keycap("ESC", tex_keycap, 13))
+	esc_pair.add_child(_make_label("回主界面", 15, DeepSeaTheme.COL_TEXT_BONE, 0, 1, false))
 	hint_row.add_child(esc_pair)
 
 
@@ -650,25 +650,25 @@ func _on_run_ended(reason: String, distance: float, score: int) -> void:
 	_drop_toast_t = 0.0
 	if _lbl_drop_toast != null:
 		_lbl_drop_toast.visible = false
-	var title_col := Color(1.0, 0.55, 0.45)
+	var title_col := DeepSeaTheme.COL_TEXT_DANGER
 	var badge_tex := _tex_badge_wall
 	_lbl_title.text = "被追上了"
 	match reason:
 		"caught_by_chaser":
 			_lbl_title.text = "黑鲸娘咬住了你"
-			title_col = Color(1.0, 0.46, 0.50)
+			title_col = DeepSeaTheme.COL_TEXT_DANGER
 			badge_tex = _tex_badge_bite
 		"caught_by_boss_proj":
 			_lbl_title.text = "被狂暴黑鲸娘技能击中"
-			title_col = Color(1.0, 0.36, 0.56)
+			title_col = DeepSeaTheme.COL_TEXT_DANGER
 			badge_tex = _tex_badge_bite
 		"caught_by_wall":
 			_lbl_title.text = "深渊水压吞没了你"
-			title_col = Color(0.48, 0.88, 1.0)
+			title_col = DeepSeaTheme.COL_TITLE_JADE
 			badge_tex = _tex_badge_wall
 		"fell_into_chasm":
 			_lbl_title.text = "坠入了无底深渊"
-			title_col = Color(1.0, 0.68, 0.36)
+			title_col = DeepSeaTheme.COL_ACCENT_GOLD
 			badge_tex = _tex_badge_chasm
 	_lbl_title.add_theme_color_override("font_color", title_col)
 	_badge_cause.texture = badge_tex
@@ -699,7 +699,7 @@ func _on_run_ended(reason: String, distance: float, score: int) -> void:
 			if GameState.boss_enraged:
 				s_txt += " · 已触发黑血狂暴"
 			_lbl_end_note.text = s_txt
-			_lbl_end_note.add_theme_color_override("font_color", Color(0.68, 0.94, 0.84))
+			_lbl_end_note.add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 			_lbl_end_note.visible = true
 		else:
 			_lbl_end_note.visible = false
@@ -709,10 +709,11 @@ func _on_run_ended(reason: String, distance: float, score: int) -> void:
 		_badge_dist_new.visible = false
 		_badge_score_new.visible = false
 		_lbl_end_note.text = "练习模式不计入最佳纪录"
-		_lbl_end_note.add_theme_color_override("font_color", Color(0.62, 0.78, 0.90))
+		_lbl_end_note.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 		_lbl_end_note.visible = true
 
 	_fit_end_root()
+	call_deferred("_fit_end_root")
 	# 被黑鲸娘咬死时延迟 0.45s 播完扑咬抓痕再弹窗
 	_panel_delay = 0.45 if reason == "caught_by_chaser" else 0.0
 	if _panel_delay <= 0.0:
@@ -763,16 +764,16 @@ func update_live(player: Player, director: ChaseDirector) -> void:
 
 	if GameState.is_sandbox():
 		_lbl_mode.text = "沙盒模式"
-		_lbl_mode.add_theme_color_override("font_color", Color(0.55, 0.95, 0.80, 0.92))
+		_lbl_mode.add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 	elif GameState.is_practice():
 		_lbl_mode.text = "练习模式"
-		_lbl_mode.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52, 0.92))
+		_lbl_mode.add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 	elif GameState.is_hard_mode():
 		_lbl_mode.text = "困难模式"
-		_lbl_mode.add_theme_color_override("font_color", Color(1.0, 0.56, 0.62, 0.94))
+		_lbl_mode.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_DANGER)
 	else:
 		_lbl_mode.text = "常规模式"
-		_lbl_mode.add_theme_color_override("font_color", Color(0.70, 0.85, 0.96, 0.88))
+		_lbl_mode.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
 
 	_lbl_dist_val.text = "%.0f m" % (GameState.distance / 64.0)
 	_lbl_score_val.text = "%d" % GameState.score
@@ -882,7 +883,7 @@ func update_live(player: Player, director: ChaseDirector) -> void:
 		_warn_icon.texture = _tex_warn_chase
 		var cd2 := maxi(1, ceili(director.countdown()))
 		_lbl_warn.text = "锁血狂暴 · %d 秒后下波突袭" % cd2
-		_lbl_warn.add_theme_color_override("font_color", Color(1.0, 0.52, 0.62))
+		_lbl_warn.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_DANGER)
 		if _boss_bar != null:
 			_boss_bar.hp = 0
 			_boss_bar.max_hp = GameState.boss_max_hp
@@ -898,7 +899,7 @@ func update_live(player: Player, director: ChaseDirector) -> void:
 		if cd <= 5.0:
 			_warn_icon.texture = _tex_warn_amber
 			_lbl_warn.text = "黑鲸娘将在 %d 秒后袭来" % maxi(1, ceili(cd))
-			_lbl_warn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
+			_lbl_warn.add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
 			_warn_box.add_theme_stylebox_override("panel", _warn_sb_amber)
 			_warn_box.visible = true
 		else:

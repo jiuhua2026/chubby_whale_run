@@ -128,7 +128,7 @@ func _ready() -> void:
 	hdr.custom_minimum_size = Vector2(0, 34)
 	root_vb.add_child(hdr)
 
-	var title := DeepSeaTheme.make_label("深海成就图鉴", 24, Color(1.0, 0.90, 0.56), 4)
+	var title := DeepSeaTheme.make_label("深海成就图鉴", 26, DeepSeaTheme.COL_TITLE_JADE, 0, false)
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -142,14 +142,14 @@ func _ready() -> void:
 	btn_close.offset_left = -30
 	btn_close.offset_top = 3
 	btn_close.offset_bottom = 31
-	btn_close.add_theme_font_size_override("font_size", 16)
 	DeepSeaTheme.apply_pixel_button(btn_close, "slate", 6.0, 2.0)
+	DeepSeaTheme.style_button_font(btn_close, 14, false)
 	btn_close.pressed.connect(close)
 	hdr.add_child(btn_close)
 
 	root_vb.add_child(DeepSeaTheme.make_divider())
 
-	_summary_lbl = _mk("", 14, Color(0.70, 0.86, 0.98), 2)
+	_summary_lbl = _mk("", 13, DeepSeaTheme.COL_TEXT_BONE, 0)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root_vb.add_child(_summary_lbl)
 
@@ -160,7 +160,7 @@ func _ready() -> void:
 	root_vb.add_child(total_bar_bg)
 
 	_total_bar_fill = ColorRect.new()
-	_total_bar_fill.color = Color(1.0, 0.84, 0.42, 0.96)
+	_total_bar_fill.color = DeepSeaTheme.COL_ACCENT_GOLD
 	_total_bar_fill.anchor_left = 0.0
 	_total_bar_fill.anchor_top = 0.0
 	_total_bar_fill.anchor_bottom = 1.0
@@ -178,7 +178,7 @@ func _ready() -> void:
 		btn.custom_minimum_size = Vector2(102, 30)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 13)
+		DeepSeaTheme.apply_pixel_button(btn, "slate", 8.0, 4.0)
 		btn.pressed.connect(_on_tab_pressed.bind(ci))
 		tab_hb.add_child(btn)
 		_tab_btns.append(btn)
@@ -229,17 +229,17 @@ func _ready() -> void:
 		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_vb.add_child(top_row)
 
-		var name_lbl := _mk(String(ach["name"]), 16, Color(0.90, 0.95, 1.0), 2)
+		var name_lbl := _mk(String(ach["name"]), 18, DeepSeaTheme.COL_TEXT_BONE, 0, false)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top_row.add_child(name_lbl)
 
-		var tag_lbl := _mk("[%s]" % tag, 12, Color(0.58, 0.78, 0.92), 2)
+		var tag_lbl := _mk("[%s]" % tag, 11, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		top_row.add_child(tag_lbl)
 
-		var status_lbl := _mk("", 12, Color(0.62, 0.80, 0.92), 2)
+		var status_lbl := _mk("", 11, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		top_row.add_child(status_lbl)
 
-		var desc_lbl := _mk(String(ach["desc"]), 12, Color(0.72, 0.83, 0.92), 2)
+		var desc_lbl := _mk(String(ach["desc"]), 13, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_vb.add_child(desc_lbl)
 
@@ -249,21 +249,21 @@ func _ready() -> void:
 		info_vb.add_child(bar_row)
 
 		var bar_bg := ColorRect.new()
-		bar_bg.color = Color(0.02, 0.05, 0.10, 0.95)
+		bar_bg.color = Color(0.02, 0.05, 0.07, 0.95)
 		bar_bg.custom_minimum_size = Vector2(0, 7)
 		bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar_row.add_child(bar_bg)
 
 		var bar_fill := ColorRect.new()
-		bar_fill.color = Color(0.36, 0.78, 0.96, 0.95)
+		bar_fill.color = DeepSeaTheme.COL_TITLE_JADE
 		bar_fill.anchor_left = 0.0
 		bar_fill.anchor_top = 0.0
 		bar_fill.anchor_bottom = 1.0
 		bar_fill.anchor_right = 0.0
 		bar_bg.add_child(bar_fill)
 
-		var prog_lbl := _mk("", 12, Color(0.72, 0.86, 0.96), 2)
+		var prog_lbl := _mk("", 12, DeepSeaTheme.COL_TEXT_MUTED, 0)
 		prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		prog_lbl.custom_minimum_size = Vector2(72, 0)
 		bar_row.add_child(prog_lbl)
@@ -344,6 +344,7 @@ func refresh() -> void:
 		btn.text = "%s (%d/%d)" % [cat, cat_done, cat_total] if cat != "全部" else "全部 (%d)" % cat_total
 		var on := (ci == _cat_idx)
 		DeepSeaTheme.apply_pixel_button(btn, "amber" if on else "slate", 8.0, 4.0)
+		DeepSeaTheme.style_button_font(btn, 13, false)
 
 	var active_cat := String(CATEGORIES[_cat_idx])
 	for c: Dictionary in _cards:
@@ -370,20 +371,20 @@ func refresh() -> void:
 
 		if done:
 			card.add_theme_stylebox_override("panel", _sb_card_done)
-			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.50))
-			desc_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
+			name_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_ACCENT_GOLD)
+			desc_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
 			status_lbl.text = "✓ 已达成"
-			status_lbl.add_theme_color_override("font_color", Color(0.52, 0.96, 0.68))
-			bar_fill.color = Color(0.46, 0.92, 0.64, 0.98)
-			prog_lbl.add_theme_color_override("font_color", Color(0.52, 0.96, 0.70))
+			status_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
+			bar_fill.color = DeepSeaTheme.COL_TITLE_JADE
+			prog_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TITLE_JADE)
 		else:
 			card.add_theme_stylebox_override("panel", _sb_card_todo)
-			name_lbl.add_theme_color_override("font_color", Color(0.84, 0.91, 0.98))
-			desc_lbl.add_theme_color_override("font_color", Color(0.64, 0.76, 0.88))
+			name_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_BONE)
+			desc_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 			status_lbl.text = "未解锁"
-			status_lbl.add_theme_color_override("font_color", Color(0.54, 0.66, 0.78))
-			bar_fill.color = Color(0.36, 0.78, 0.96, 0.95)
-			prog_lbl.add_theme_color_override("font_color", Color(0.72, 0.86, 0.96))
+			status_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
+			bar_fill.color = Color(0.28, 0.56, 0.54, 0.95)
+			prog_lbl.add_theme_color_override("font_color", DeepSeaTheme.COL_TEXT_MUTED)
 
 
 func _on_tab_pressed(ci: int) -> void:
@@ -432,11 +433,5 @@ func _on_dim_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _mk(text: String, size: int, col: Color, outline: int = 3) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.0, 0.03, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", outline)
-	return l
+func _mk(text: String, size: int, col: Color, outline: int = 0, wide: bool = false) -> Label:
+	return DeepSeaTheme.make_label(text, size, col, outline, wide, 1 if size <= 16 else 2)

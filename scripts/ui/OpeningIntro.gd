@@ -257,10 +257,7 @@ func _build_tree() -> void:
 	_subtitle_lbl.size = Vector2(VW - 160.0, 44.0)
 	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_subtitle_lbl.add_theme_font_size_override("font_size", 22)
-	_subtitle_lbl.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
-	_subtitle_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.03, 0.08, 0.96))
-	_subtitle_lbl.add_theme_constant_override("outline_size", 5)
+	DeepSeaTheme.apply_text_style(_subtitle_lbl, 22, DeepSeaTheme.COL_TEXT_BONE, 2, 2, false)
 	_subtitle_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_splash_clip.add_child(_subtitle_lbl)
 
@@ -303,10 +300,7 @@ func _build_tree() -> void:
 	_skip_lbl.position = Vector2(VW - 236.0, VH - 42.0)
 	_skip_lbl.size = Vector2(214.0, 28.0)
 	_skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_skip_lbl.add_theme_font_size_override("font_size", 15)
-	_skip_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 0.90))
-	_skip_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.02, 0.06, 0.96))
-	_skip_lbl.add_theme_constant_override("outline_size", 4)
+	DeepSeaTheme.apply_text_style(_skip_lbl, 13, Color(0.92, 0.96, 0.94, 0.92), 1, 1, false)
 	_skip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_skip_lbl)
 
